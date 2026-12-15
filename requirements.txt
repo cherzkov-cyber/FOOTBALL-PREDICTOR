@@ -1,0 +1,4 @@
+streamlit>=1.30
+footballcharts>=0.2.0
+pandas>=2.0
+requests>=2.30
