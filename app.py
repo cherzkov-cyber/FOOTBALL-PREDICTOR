@@ -10,30 +10,124 @@ from io import StringIO
 st.set_page_config(
     page_title="RESAM FOOTY",
     page_icon="⚽",
-    layout="wide",
-    initial_sidebar_state="expanded",
+    layout="centered",
+    initial_sidebar_state="collapsed",
 )
 
-# ---------------- Styling + Times New Roman ----------------
+# ---------------- SportyBet Mobile Styling ----------------
 st.markdown("""
 <style>
-    html, body, .stApp, .stMarkdown, p, div, span,
-    h1, h2, h3, h4, h5, h6,
-    label, input, textarea, select, button,
-    section[data-testid="stSidebar"] *,
-    [data-testid="stMetricValue"], [data-testid="stMetricLabel"],
-    [data-testid="stWidgetLabel"], .stButton > button {
+    .block-container { padding-top: 0.5rem; padding-bottom: 5rem; max-width: 500px; margin: auto; }
+
+    .stApp {
+        background: #0a0e14;
+        color: #f1f5f9;
+        font-family: "Times New Roman", Times, serif;
+    }
+    h1, h2, h3, h4, h5, h6, p, div, span, label, button, select, input {
         font-family: "Times New Roman", Times, serif !important;
     }
-    .stApp { background: linear-gradient(180deg, #0b0f14 0%, #111827 100%); color: #f8fafc; }
-    .hero-box {
-        background: linear-gradient(135deg, #059669 0%, #0ea5e9 100%);
-        padding: 20px 28px; border-radius: 16px; margin-bottom: 20px;
-        box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+
+    .sb-header {
+        background: #131a24;
+        padding: 10px 14px;
+        border-bottom: 1px solid #1f2a37;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin: -1rem -1rem 10px -1rem;
+        border-radius: 0 0 10px 10px;
     }
-    .hero-title { font-size: 2.1rem; font-weight: 800; color: #fff; margin: 0; }
-    .hero-sub { color: #e0f2fe; font-size: 0.95rem; margin-top: 4px; }
-    section[data-testid="stSidebar"] { background: #0f172a; border-right: 1px solid #1e293b; }
+    .sb-logo { font-size: 1.25rem; font-weight: 800; color: #00b74a; letter-spacing: -0.5px; }
+    .sb-balance { font-size: 0.75rem; color: #8b98a8; background: #1f2a37; padding: 3px 8px; border-radius: 12px; }
+
+    .sb-pill {
+        display: inline-block;
+        background: #1f2a37;
+        color: #cbd5e1;
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 0.72rem;
+        font-weight: 600;
+        margin-right: 6px;
+        margin-bottom: 8px;
+    }
+    .sb-pill.active { background: #00b74a; color: #000; }
+
+    .sb-league {
+        background: #131a24;
+        padding: 8px 12px;
+        border-radius: 8px 8px 0 0;
+        border: 1px solid #1f2a37;
+        border-bottom: none;
+        font-size: 0.82rem;
+        font-weight: 700;
+        color: #00b74a;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 8px;
+    }
+    .sb-league-meta { font-size: 0.68rem; color: #8b98a8; font-weight: 400; }
+
+    .sb-match {
+        background: #131a24;
+        border: 1px solid #1f2a37;
+        border-top: none;
+        padding: 10px 12px;
+        margin-bottom: 0;
+    }
+    .sb-match:last-child { border-radius: 0 0 8px 8px; margin-bottom: 10px; }
+
+    .sb-teams { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .sb-team { font-size: 0.82rem; font-weight: 700; color: #f1f5f9; width: 42%; }
+    .sb-team.away { text-align: right; }
+    .sb-time { font-size: 0.7rem; color: #8b98a8; text-align: center; width: 16%; }
+    .sb-score { font-size: 1rem; font-weight: 800; color: #00b74a; text-align: center; width: 20%; }
+    .sb-live-dot {
+        display: inline-block; width: 8px; height: 8px; background: #ef4444;
+        border-radius: 50%; margin-right: 4px; animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; } }
+
+    .sb-odds-row { display: flex; gap: 5px; margin-top: 6px; }
+    .sb-odds {
+        flex: 1;
+        background: #1f2a37;
+        border: 1px solid #2d3a4a;
+        border-radius: 6px;
+        padding: 6px 2px;
+        text-align: center;
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: #f1f5f9;
+    }
+    .sb-odds span { display: block; font-size: 0.6rem; color: #8b98a8; font-weight: 400; margin-bottom: 1px; }
+    .sb-odds.value { border-color: #00b74a; background: #0d2818; color: #4ade80; }
+
+    .sb-meta { font-size: 0.65rem; color: #8b98a8; margin-top: 5px; line-height: 1.4; }
+    .sb-badge {
+        display: inline-block;
+        background: #1f2a37;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-size: 0.62rem;
+        margin-right: 4px;
+        color: #cbd5e1;
+    }
+    .sb-bottom-nav {
+        position: fixed; bottom: 0; left: 0; right: 0;
+        background: #131a24; border-top: 1px solid #1f2a37;
+        display: flex; justify-content: space-around;
+        padding: 6px 0; z-index: 999;
+        max-width: 500px; margin: auto;
+    }
+    .sb-nav-item { text-align: center; font-size: 0.62rem; color: #8b98a8; }
+    .sb-nav-item.active { color: #00b74a; font-weight: 700; }
+    .sb-nav-icon { font-size: 1.05rem; display: block; }
+
+    section[data-testid="stSidebar"] { display: none; }
+    #MainMenu, footer, header { visibility: hidden; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -41,13 +135,14 @@ st.markdown("""
 BASE_URL = "https://api.football-data.org/v4"
 APIFY_ACTOR = "complex_intricate_networks~google-news-sports-scraper"
 DIXON_COLES_RHO = -0.13
-
 TSDB_BASE = "https://www.thesportsdb.com/api/v1/json/123"
 TSDB_EPL_ID = "4328"
-
 FIXTURES_UK_URL = "https://www.football-data.co.uk/fixtures.csv"
 
-# Domestic leagues available on football-data.co.uk with full multi-bookmaker odds
+# Embedded fallbacks so app works immediately after pasting
+DEFAULT_FOOTBALL_TOKEN = ""
+DEFAULT_APIFY_TOKEN = ""
+
 UK_LEAGUE_CODES = {
     "Premier League (England)": "E0",
     "La Liga (Spain)": "SP1",
@@ -60,24 +155,23 @@ UK_LEAGUE_CODES = {
 ALL_ODDS_COLS = [
     "B365H", "B365D", "B365A", "B365>2.5", "B365<2.5", "B365BTTS",
     "PSH", "PSD", "PSA", "PS>2.5", "PS<2.5", "PSBTTS",
-    "BFH", "BFD", "BFA",
-    "WHH", "WHD", "WHA",
+    "BFH", "BFD", "BFA", "WHH", "WHD", "WHA",
     "AvgH", "AvgD", "AvgA", "Avg>2.5", "Avg<2.5", "AvgBTTS",
     "MaxH", "MaxD", "MaxA", "Max>2.5", "Max<2.5", "MaxBTTS",
 ]
 
 
-def get_secret(name: str) -> str:
+def get_secret(name: str, default: str = "") -> str:
     try:
-        return str(st.secrets.get(name, "")).strip()
+        val = str(st.secrets.get(name, "")).strip()
+        return val if val else default
     except Exception:
-        return ""
+        return default
 
 
-TOKEN = get_secret("FOOTBALL_DATA_TOKEN")
-APIFY_TOKEN = get_secret("APIFY_TOKEN")
+TOKEN = get_secret("FOOTBALL_DATA_TOKEN", DEFAULT_FOOTBALL_TOKEN)
+APIFY_TOKEN = get_secret("APIFY_TOKEN", DEFAULT_APIFY_TOKEN)
 
-# football-data.org API (live scores + UCL)
 API_COMPETITIONS = {
     "Premier League (England)": "PL",
     "La Liga (Spain)": "PD",
@@ -102,41 +196,12 @@ CSV_COMPETITIONS = {
 ALL_LEAGUES = list(UK_LEAGUE_CODES.keys()) + ["UEFA Champions League"] + list(CSV_COMPETITIONS.keys())
 
 TEAM_ALIASES = {
-    "man city": "manchester city",
-    "man united": "manchester united",
-    "man utd": "manchester united",
-    "spurs": "tottenham hotspur",
-    "tottenham": "tottenham hotspur",
-    "newcastle": "newcastle united",
-    "brighton": "brighton & hove albion",
-    "nott'm forest": "nottingham forest",
-    "nottm forest": "nottingham forest",
-    "wolves": "wolverhampton wanderers",
-    "west ham": "west ham united",
-    "leeds": "leeds united",
-    "bournemouth": "afc bournemouth",
-    "sheffield utd": "sheffield united",
-    "hull": "hull city",
-    "ipswich": "ipswich town",
-    "coventry": "coventry city",
-    "ath madrid": "atletico madrid",
-    "ath bilbao": "athletic bilbao",
-    "sociedad": "real sociedad",
-    "betis": "real betis",
-    "dortmund": "borussia dortmund",
-    "bayern munich": "bayern munich",
-    "m'gladbach": "borussia monchengladbach",
-    "inter": "inter milan",
-    "milan": "ac milan",
-    "roma": "as roma",
-    "lazio": "ss lazio",
-    "psv": "psv eindhoven",
-    "ajax": "ajax",
-    "feyenoord": "feyenoord",
-    "psg": "paris saint-germain",
-    "marseille": "olympique marseille",
-    "lyon": "olympique lyonnais",
-    "lille": "lille",
+    "man city": "manchester city", "man united": "manchester united", "man utd": "manchester united",
+    "spurs": "tottenham hotspur", "tottenham": "tottenham hotspur", "newcastle": "newcastle united",
+    "brighton": "brighton & hove albion", "nott'm forest": "nottingham forest", "nottm forest": "nottingham forest",
+    "wolves": "wolverhampton wanderers", "west ham": "west ham united", "leeds": "leeds united",
+    "bournemouth": "afc bournemouth", "sheffield utd": "sheffield united", "hull": "hull city",
+    "ipswich": "ipswich town", "coventry": "coventry city",
 }
 
 
@@ -149,7 +214,7 @@ def norm_team(name: str) -> str:
     return TEAM_ALIASES.get(s, s)
 
 
-# ---------------- TheSportsDB ----------------
+# ---------------- TheSportsDB Logos ----------------
 @st.cache_data(ttl=86400, show_spinner=False)
 def get_team_logo(team_name: str) -> str:
     clean = str(team_name).split("(")[0].strip()
@@ -165,28 +230,6 @@ def get_team_logo(team_name: str) -> str:
     except Exception:
         pass
     return ""
-
-
-@st.cache_data(ttl=3600, show_spinner=False)
-def fetch_tsdb_league_events(league_id: str = TSDB_EPL_ID):
-    next_df, past_df = pd.DataFrame(), pd.DataFrame()
-    try:
-        rn = requests.get(f"{TSDB_BASE}/eventsnextleague.php?id={league_id}", timeout=12)
-        if rn.status_code == 200:
-            ev = rn.json().get("events")
-            if ev:
-                next_df = pd.DataFrame(ev)
-    except Exception:
-        pass
-    try:
-        rp = requests.get(f"{TSDB_BASE}/eventspastleague.php?id={league_id}", timeout=12)
-        if rp.status_code == 200:
-            ev = rp.json().get("events")
-            if ev:
-                past_df = pd.DataFrame(ev)
-    except Exception:
-        pass
-    return next_df, past_df
 
 
 # ---------------- Apify Sentiment ----------------
@@ -226,10 +269,9 @@ def fetch_team_sentiment(team_name: str, apify_token: str):
     return avg_score, label
 
 
-# ---------------- football-data.co.uk Multi-League Loader ----------------
+# ---------------- Data Loaders ----------------
 @st.cache_data(ttl=3600, show_spinner=False)
 def fetch_uk_league_data(league_code: str):
-    """Fetch results + upcoming fixtures + multi-bookmaker odds from football-data.co.uk."""
     urls = [
         f"https://www.football-data.co.uk/mmz4281/2627/{league_code}.csv",
         f"https://www.football-data.co.uk/mmz4281/2526/{league_code}.csv",
@@ -245,8 +287,6 @@ def fetch_uk_league_data(league_code: str):
                     frames.append(df)
         except Exception:
             continue
-
-    # Upcoming fixtures from fixtures.csv filtered by Div
     try:
         rf = requests.get(FIXTURES_UK_URL, timeout=15)
         if rf.status_code == 200 and len(rf.content) > 100:
@@ -258,35 +298,27 @@ def fetch_uk_league_data(league_code: str):
                     frames.append(fdf)
     except Exception:
         pass
-
     if not frames:
         return pd.DataFrame(), pd.DataFrame()
-
     df = pd.concat(frames, ignore_index=True)
     df["HomeTeam"] = df["HomeTeam"].astype(str).str.strip()
     df["AwayTeam"] = df["AwayTeam"].astype(str).str.strip()
-
     if "Date" in df.columns:
         d = pd.to_datetime(df["Date"], dayfirst=True, errors="coerce")
         t = df["Time"].astype(str).str.strip() if "Time" in df.columns else "15:00"
         df["Kickoff"] = d.dt.strftime("%Y-%m-%d") + " " + t
     else:
         df["Kickoff"] = "TBA"
-
     for c in ["FTHG", "FTAG", "HST", "AST", "HS", "AS"] + ALL_ODDS_COLS:
         if c in df.columns:
             df[c] = pd.to_numeric(df[c], errors="coerce")
-
     if "FTR" not in df.columns:
         df["FTR"] = ""
     df["FTR"] = df["FTR"].astype(str).str.upper()
-
     has_score = df["FTHG"].notna() & df["FTAG"].notna() if {"FTHG", "FTAG"}.issubset(df.columns) else False
     df["IsFinished"] = (df["FTR"].isin(["H", "D", "A"]) & has_score) if isinstance(has_score, pd.Series) else False
-
     if "SeasonRank" in df.columns:
         df = df.sort_values(["SeasonRank", "Kickoff"], ascending=[True, True]).reset_index(drop=True)
-
     history = df[df["IsFinished"]].copy()
     upcoming = df[~df["IsFinished"]].copy()
     if not upcoming.empty:
@@ -294,33 +326,6 @@ def fetch_uk_league_data(league_code: str):
     return history, upcoming
 
 
-def attach_uk_odds(upcoming_df: pd.DataFrame, uk_upcoming: pd.DataFrame) -> pd.DataFrame:
-    if upcoming_df.empty or uk_upcoming.empty:
-        return upcoming_df
-    out = upcoming_df.copy()
-    uk = uk_upcoming.copy()
-    uk["_hk"] = uk["HomeTeam"].apply(norm_team)
-    uk["_ak"] = uk["AwayTeam"].apply(norm_team)
-    odds_lookup = {}
-    for _, r in uk.iterrows():
-        odds_lookup[(r["_hk"], r["_ak"])] = r
-    for idx, row in out.iterrows():
-        hk = norm_team(row.get("HomeTeam", ""))
-        ak = norm_team(row.get("AwayTeam", ""))
-        match = odds_lookup.get((hk, ak))
-        if match is None:
-            for (h, a), mr in odds_lookup.items():
-                if h == hk or a == ak:
-                    match = mr
-                    break
-        if match is not None:
-            for col in ALL_ODDS_COLS:
-                if col in match.index and pd.notna(match[col]):
-                    out.at[idx, col] = match[col]
-    return out
-
-
-# ---------------- Live Scores ----------------
 @st.cache_data(ttl=30, show_spinner=False)
 def fetch_live_matches(code: str, token: str):
     if not token:
@@ -355,7 +360,6 @@ def fetch_live_matches(code: str, token: str):
     return pd.DataFrame(rows)
 
 
-# ---------------- Other League Fetchers ----------------
 @st.cache_data(ttl=3600, show_spinner=False)
 def fetch_api_matches(code: str, token: str):
     if not token:
@@ -431,8 +435,6 @@ def fetch_open_matchday_csv(urls):
         fixture_candidates.extend([
             u.replace("results_2627.csv", "fixtures_2627.csv"),
             u.replace("results_2627.csv", "fixtures.csv"),
-            u.replace("results_2627.csv", "schedule_2627.csv"),
-            u.replace("results_2627.csv", "upcoming_2627.csv"),
         ])
     fixtures_text = _get_text(fixture_candidates)
 
@@ -445,14 +447,13 @@ def fetch_open_matchday_csv(urls):
             if has_header:
                 df = pd.read_csv(StringIO(text), on_bad_lines="skip")
                 df = df.rename(columns={
-                    "home": "HomeTeam", "Home": "HomeTeam", "HomeTeam": "HomeTeam",
-                    "away": "AwayTeam", "Away": "AwayTeam", "AwayTeam": "AwayTeam",
+                    "home": "HomeTeam", "HomeTeam": "HomeTeam",
+                    "away": "AwayTeam", "AwayTeam": "AwayTeam",
                     "ft_home": "FTHG", "FTHG": "FTHG",
                     "ft_away": "FTAG", "FTAG": "FTAG",
                     "ft_result": "FTR", "FTR": "FTR",
                     "home_target": "HST", "away_target": "AST",
-                    "date": "MatchDate", "Date": "MatchDate",
-                    "time": "MatchTime", "Time": "MatchTime",
+                    "date": "MatchDate", "time": "MatchTime",
                 })
                 if "MatchDate" in df.columns and "MatchTime" in df.columns:
                     df["Kickoff"] = (df["MatchDate"].astype(str).str.strip() + " " + df["MatchTime"].astype(str).str.strip()).str.strip()
@@ -460,10 +461,15 @@ def fetch_open_matchday_csv(urls):
                     df["Kickoff"] = "TBA"
             else:
                 df = pd.read_csv(StringIO(text), header=None, on_bad_lines="skip")
-                cols = ["Day", "Month", "Year", "Time", "HomeTeam", "AwayTeam",
-                        "FTHG", "FTAG", "FTR", "HTHG", "HTAG", "HTR",
-                        "HS", "AS", "HST", "AST", "HC", "AC", "HF", "AF", "HY", "AY", "HR", "AR"]
-                df.columns = cols[:len(df.columns)] if len(df.columns) <= len(cols) else cols + [f"Extra{i}" for i in range(len(df.columns) - len(cols))]
+                cols = [
+                    "Day", "Month", "Year", "Time", "HomeTeam", "AwayTeam",
+                    "FTHG", "FTAG", "FTR", "HTHG", "HTAG", "HTR",
+                    "HS", "AS", "HST", "AST", "HC", "AC", "HF", "AF", "HY", "AY", "HR", "AR"
+                ]
+                if len(df.columns) <= len(cols):
+                    df.columns = cols[:len(df.columns)]
+                else:
+                    df.columns = cols + [f"Extra{i}" for i in range(len(df.columns) - len(cols))]
 
                 def make_date(row):
                     try:
@@ -513,7 +519,7 @@ def fetch_open_matchday_csv(urls):
     return history, upcoming
 
 
-# ---------------- SHARP DE-VIG ENGINE (Power Method) ----------------
+# ---------------- Sharp De-vig + Value Logic ----------------
 def devig_power(odds_list):
     valid = [o for o in odds_list if o and o > 1.01]
     if len(valid) != len(odds_list):
@@ -526,30 +532,27 @@ def devig_power(odds_list):
     lo, hi = 0.01, 1.0
     for _ in range(40):
         mid = (lo + hi) / 2.0
-        total = sum(p ** mid for p in implied)
-        if total > 1.0:
+        if sum(p ** mid for p in implied) > 1.0:
             lo = mid
         else:
             hi = mid
     k = (lo + hi) / 2.0
     fair = [p ** k for p in implied]
-    fair_sum = sum(fair)
-    if fair_sum > 0:
-        fair = [f / fair_sum for f in fair]
+    fs = sum(fair)
+    if fs > 0:
+        fair = [f / fs for f in fair]
     return fair, overround
 
 
 def calculate_value(model_prob: float, decimal_odds: float, fair_prob: float = None):
-    if not decimal_odds or decimal_odds <= 1.01:
+    if not decimal_odds or pd.isna(decimal_odds) or decimal_odds <= 1.01:
         return None
     implied = 1.0 / decimal_odds
     ev = (model_prob * decimal_odds) - 1.0
     kelly = ((model_prob * decimal_odds) - 1.0) / (decimal_odds - 1.0) if decimal_odds > 1 else 0.0
-    edge_vs_fair = (model_prob - fair_prob) * 100.0 if fair_prob is not None else None
     return {
         "implied_prob": implied,
         "fair_prob": fair_prob if fair_prob is not None else implied,
-        "edge_vs_fair_pct": edge_vs_fair,
         "ev_pct": ev * 100.0,
         "quarter_kelly_pct": max(kelly * 0.25 * 100.0, 0.0),
     }
@@ -562,12 +565,8 @@ def compute_strengths(df: pd.DataFrame):
     df = df.reset_index(drop=True)
     n = len(df)
     weights = np.linspace(0.5, 1.5, n) if n > 1 else np.array([1.0])
-    home_avg = float(np.average(df["FTHG"].values, weights=weights))
-    away_avg = float(np.average(df["FTAG"].values, weights=weights))
-    if home_avg <= 0:
-        home_avg = 1.4
-    if away_avg <= 0:
-        away_avg = 1.1
+    home_avg = float(np.average(df["FTHG"].values, weights=weights)) or 1.4
+    away_avg = float(np.average(df["FTAG"].values, weights=weights)) or 1.1
 
     has_shots = "HST" in df.columns and "AST" in df.columns
     if has_shots:
@@ -619,9 +618,11 @@ def compute_strengths(df: pd.DataFrame):
             gf, ga = [], []
             for _, r in team_matches.iterrows():
                 if r["HomeTeam"] == team:
-                    gf.append(r["FTHG"]); ga.append(r["FTAG"])
+                    gf.append(r["FTHG"])
+                    ga.append(r["FTAG"])
                 else:
-                    gf.append(r["FTAG"]); ga.append(r["FTHG"])
+                    gf.append(r["FTAG"])
+                    ga.append(r["FTHG"])
             mom_att = np.clip((np.mean(gf) + 0.5) / (home_avg + 0.5), 0.90, 1.10)
             mom_def = np.clip((np.mean(ga) + 0.5) / (away_avg + 0.5), 0.90, 1.10)
         else:
@@ -632,7 +633,8 @@ def compute_strengths(df: pd.DataFrame):
             "def_h": float(np.clip(def_h, 0.35, 2.5)),
             "att_a": float(np.clip(att_a, 0.35, 2.5)),
             "def_a": float(np.clip(def_a, 0.35, 2.5)),
-            "mom_att": float(mom_att), "mom_def": float(mom_def),
+            "mom_att": float(mom_att),
+            "mom_def": float(mom_def),
             "matches": len(hg) + len(ag),
         }
     return stats, home_avg, away_avg
@@ -645,12 +647,18 @@ def dixon_coles_grid(lam_h: float, lam_a: float, rho: float = DIXON_COLES_RHO, m
     p_a = np.exp(-lam_a) * (lam_a ** ks) / facts
     grid = np.outer(p_h, p_a)
     rho = float(np.clip(rho, -0.20, 0.20))
+
     def tau(x, y):
-        if x == 0 and y == 0: return 1.0 - lam_h * lam_a * rho
-        if x == 0 and y == 1: return 1.0 + lam_h * rho
-        if x == 1 and y == 0: return 1.0 + lam_a * rho
-        if x == 1 and y == 1: return 1.0 - rho
+        if x == 0 and y == 0:
+            return 1.0 - lam_h * lam_a * rho
+        if x == 0 and y == 1:
+            return 1.0 + lam_h * rho
+        if x == 1 and y == 0:
+            return 1.0 + lam_a * rho
+        if x == 1 and y == 1:
+            return 1.0 - rho
         return 1.0
+
     for i in range(max_goals + 1):
         for j in range(max_goals + 1):
             grid[i, j] *= max(tau(i, j), 0.01)
@@ -661,9 +669,11 @@ def dixon_coles_grid(lam_h: float, lam_a: float, rho: float = DIXON_COLES_RHO, m
 
 
 def confidence_badge(prob: float) -> str:
-    if prob >= 0.65: return "🔥 High"
-    if prob >= 0.55: return "🟡 Medium"
-    return "🔴 Low"
+    if prob >= 0.65:
+        return "🔥"
+    if prob >= 0.55:
+        return "🟡"
+    return "🔴"
 
 
 def predict_all_markets(lam_h: float, lam_a: float):
@@ -671,36 +681,50 @@ def predict_all_markets(lam_h: float, lam_a: float):
     grid = dixon_coles_grid(lam_h, lam_a, DIXON_COLES_RHO, max_goals)
     ks = np.arange(0, max_goals + 1)
     total_grid = np.add.outer(ks, ks)
+
     p_home = float(np.tril(grid, -1).sum())
     p_draw = float(np.trace(grid))
     p_away = float(np.triu(grid, 1).sum())
     dc_1x, dc_x2, dc_12 = p_home + p_draw, p_draw + p_away, p_home + p_away
     dnb_home = p_home / (p_home + p_away) if (p_home + p_away) > 0 else 0.0
     dnb_away = p_away / (p_home + p_away) if (p_home + p_away) > 0 else 0.0
+
     ou = {}
     for line in [0.5, 1.5, 2.5, 3.5]:
         ou[f"Over {line}"] = float(grid[total_grid > line].sum())
         ou[f"Under {line}"] = float(grid[total_grid < line].sum())
+
     btts_yes = float(grid[1:, 1:].sum())
     btts_no = 1.0 - btts_yes
-    btts_matrix = grid.copy(); btts_matrix[0, :] = 0; btts_matrix[:, 0] = 0
+    btts_matrix = grid.copy()
+    btts_matrix[0, :] = 0
+    btts_matrix[:, 0] = 0
     btts_home = float(np.tril(btts_matrix, -1).sum())
     btts_draw = float(np.trace(btts_matrix))
     btts_away = float(np.triu(btts_matrix, 1).sum())
-    scores = sorted([(grid[i, j], f"{i}-{j}") for i in range(max_goals + 1) for j in range(max_goals + 1)], reverse=True)
+
+    scores = sorted(
+        [(grid[i, j], f"{i}-{j}") for i in range(max_goals + 1) for j in range(max_goals + 1)],
+        reverse=True,
+    )
     top_scores = [(s, p * 100.0) for p, s in scores[:10]]
+
     home_win_to_nil = float(grid[1:, 0].sum())
     away_win_to_nil = float(grid[0, 1:].sum())
     home_clean_sheet = float(grid[:, 0].sum())
     away_clean_sheet = float(grid[0, :].sum())
+
     ah = {
         "Home -1.5": float(grid[ks[:, None] - ks[None, :] >= 2].sum()),
-        "Home -0.5": p_home, "Home +0.5": p_home + p_draw,
+        "Home -0.5": p_home,
+        "Home +0.5": p_home + p_draw,
         "Home +1.5": 1.0 - float(grid[ks[None, :] - ks[:, None] >= 2].sum()),
         "Away -1.5": float(grid[ks[None, :] - ks[:, None] >= 2].sum()),
-        "Away -0.5": p_away, "Away +0.5": p_away + p_draw,
+        "Away -0.5": p_away,
+        "Away +0.5": p_away + p_draw,
         "Away +1.5": 1.0 - float(grid[ks[:, None] - ks[None, :] >= 2].sum()),
     }
+
     team_totals = {}
     for line in [0.5, 1.5, 2.5]:
         h_over = float(grid[int(line + 0.5):, :].sum()) if line < max_goals else 0.0
@@ -709,6 +733,7 @@ def predict_all_markets(lam_h: float, lam_a: float):
         team_totals[f"Home Under {line}"] = 1.0 - h_over
         team_totals[f"Away Over {line}"] = a_over
         team_totals[f"Away Under {line}"] = 1.0 - a_over
+
     margin = {
         "Home by 1": float(sum(grid[i, j] for i in range(max_goals + 1) for j in range(max_goals + 1) if i - j == 1)),
         "Home by 2": float(sum(grid[i, j] for i in range(max_goals + 1) for j in range(max_goals + 1) if i - j == 2)),
@@ -718,14 +743,17 @@ def predict_all_markets(lam_h: float, lam_a: float):
         "Away by 2": float(sum(grid[i, j] for i in range(max_goals + 1) for j in range(max_goals + 1) if j - i == 2)),
         "Away by 3+": float(sum(grid[i, j] for i in range(max_goals + 1) for j in range(max_goals + 1) if j - i >= 3)),
     }
+
     even_goals = float(sum(grid[i, j] for i in range(max_goals + 1) for j in range(max_goals + 1) if (i + j) % 2 == 0))
     odd_goals = 1.0 - even_goals
+
     total_bands = {
         "0-1 Goals": float(grid[total_grid <= 1].sum()),
         "2-3 Goals": float(grid[(total_grid >= 2) & (total_grid <= 3)].sum()),
         "4-6 Goals": float(grid[(total_grid >= 4) & (total_grid <= 6)].sum()),
         "7+ Goals": float(grid[total_grid >= 7].sum()),
     }
+
     lam_h1, lam_a1 = lam_h * 0.45, lam_a * 0.45
     lam_h2, lam_a2 = lam_h * 0.55, lam_a * 0.55
     max_ht = 5
@@ -733,31 +761,42 @@ def predict_all_markets(lam_h: float, lam_a: float):
     grid2 = dixon_coles_grid(lam_h2, lam_a2, DIXON_COLES_RHO * 0.5, max_ht)
     ht_home, ht_draw, ht_away = float(np.tril(grid1, -1).sum()), float(np.trace(grid1)), float(np.triu(grid1, 1).sum())
     sh_home, sh_draw, sh_away = float(np.tril(grid2, -1).sum()), float(np.trace(grid2)), float(np.triu(grid2, 1).sum())
-    ks_ht = np.arange(0, max_ht + 1); tot_ht = np.add.outer(ks_ht, ks_ht)
+    ks_ht = np.arange(0, max_ht + 1)
+    tot_ht = np.add.outer(ks_ht, ks_ht)
     ht_over_05, ht_over_15 = float(grid1[tot_ht > 0.5].sum()), float(grid1[tot_ht > 1.5].sum())
     sh_over_05, sh_over_15 = float(grid2[tot_ht > 0.5].sum()), float(grid2[tot_ht > 1.5].sum())
     both_halves_over_05 = ht_over_05 * sh_over_05
+
     def res_label(hg, ag):
-        if hg > ag: return "Home"
-        if hg == ag: return "Draw"
+        if hg > ag:
+            return "Home"
+        if hg == ag:
+            return "Draw"
         return "Away"
+
     htft = {}
     for h1 in range(max_ht + 1):
         for a1 in range(max_ht + 1):
             p1 = grid1[h1, a1]
-            if p1 == 0: continue
+            if p1 == 0:
+                continue
             r1 = res_label(h1, a1)
             for h2 in range(max_ht + 1):
                 for a2 in range(max_ht + 1):
                     p2 = grid2[h2, a2]
-                    if p2 == 0: continue
+                    if p2 == 0:
+                        continue
                     r2 = res_label(h1 + h2, a1 + a2)
                     key = f"HT {r1} / FT {r2}"
                     htft[key] = htft.get(key, 0.0) + float(p1 * p2)
-    for k in ["HT Home / FT Home", "HT Home / FT Draw", "HT Home / FT Away",
-              "HT Draw / FT Home", "HT Draw / FT Draw", "HT Draw / FT Away",
-              "HT Away / FT Home", "HT Away / FT Draw", "HT Away / FT Away"]:
+
+    for k in [
+        "HT Home / FT Home", "HT Home / FT Draw", "HT Home / FT Away",
+        "HT Draw / FT Home", "HT Draw / FT Draw", "HT Draw / FT Away",
+        "HT Away / FT Home", "HT Away / FT Draw", "HT Away / FT Away",
+    ]:
         htft.setdefault(k, 0.0)
+
     return {
         "1X2": {"Home": p_home, "Draw": p_draw, "Away": p_away},
         "Double Chance": {"1X": dc_1x, "12": dc_12, "X2": dc_x2},
@@ -780,132 +819,241 @@ def predict_all_markets(lam_h: float, lam_a: float):
     }
 
 
+# ---------------- Context Factors ----------------
+def build_league_table(history_df: pd.DataFrame):
+    if history_df.empty:
+        return pd.DataFrame()
+    df = history_df.copy()
+    if "SeasonRank" in df.columns:
+        current = df[df["SeasonRank"] == df["SeasonRank"].min()].copy()
+        if len(current) < 10:
+            current = df
+    else:
+        current = df
+    teams = sorted(set(current["HomeTeam"]).union(set(current["AwayTeam"])))
+    rows = []
+    for t in teams:
+        hg = current[current["HomeTeam"] == t]
+        ag = current[current["AwayTeam"] == t]
+        w = d = l = gf = ga = 0
+        for _, r in hg.iterrows():
+            fh, fa = r["FTHG"], r["FTAG"]
+            gf += fh
+            ga += fa
+            if fh > fa:
+                w += 1
+            elif fh == fa:
+                d += 1
+            else:
+                l += 1
+        for _, r in ag.iterrows():
+            fh, fa = r["FTHG"], r["FTAG"]
+            gf += fa
+            ga += fh
+            if fa > fh:
+                w += 1
+            elif fa == fh:
+                d += 1
+            else:
+                l += 1
+        pts = w * 3 + d
+        rows.append({"Team": t, "P": w + d + l, "W": w, "D": d, "L": l, "GF": gf, "GA": ga, "GD": gf - ga, "Pts": pts})
+    table = pd.DataFrame(rows).sort_values(["Pts", "GD", "GF"], ascending=False).reset_index(drop=True)
+    table["Pos"] = range(1, len(table) + 1)
+    n = len(table)
+
+    def zone(pos):
+        if pos <= 1:
+            return "🏆 Title"
+        if pos <= 4:
+            return "🌍 UCL"
+        if pos <= 6:
+            return "🌍 Europa"
+        if pos >= n - 2:
+            return "⚠️ Relegation"
+        return "Mid-table"
+
+    table["Zone"] = table["Pos"].apply(zone)
+    return table
+
+
+def get_h2h(history_df: pd.DataFrame, ht: str, at: str):
+    if history_df.empty:
+        return pd.DataFrame(), {"avg_goals": 2.5, "btts_rate": 0.5, "home_rate": 0.45, "away_rate": 0.30, "played": 0}
+    m = history_df[
+        ((history_df["HomeTeam"] == ht) & (history_df["AwayTeam"] == at)) |
+        ((history_df["HomeTeam"] == at) & (history_df["AwayTeam"] == ht))
+    ].tail(5).copy()
+    if m.empty:
+        return m, {"avg_goals": 2.5, "btts_rate": 0.5, "home_rate": 0.45, "away_rate": 0.30, "played": 0}
+    total_g = m["FTHG"] + m["FTAG"]
+    btts = ((m["FTHG"] > 0) & (m["FTAG"] > 0)).mean()
+    ht_wins = ((m["HomeTeam"] == ht) & (m["FTHG"] > m["FTAG"])).sum() + ((m["AwayTeam"] == ht) & (m["FTAG"] > m["FTHG"])).sum()
+    at_wins = ((m["HomeTeam"] == at) & (m["FTHG"] > m["FTAG"])).sum() + ((m["AwayTeam"] == at) & (m["FTAG"] > m["FTHG"])).sum()
+    draws = len(m) - ht_wins - at_wins
+    return m, {
+        "avg_goals": float(total_g.mean()),
+        "btts_rate": float(btts),
+        "home_rate": float(ht_wins / len(m)),
+        "away_rate": float(at_wins / len(m)),
+        "draw_rate": float(draws / len(m)),
+        "played": int(len(m)),
+    }
+
+
+def get_form_string(history_df: pd.DataFrame, team: str, last_n: int = 5):
+    if history_df.empty:
+        return "—", 0, 0, 0
+    df = history_df.copy()
+    if "Kickoff" in df.columns:
+        df = df.sort_values("Kickoff")
+    m = df[(df["HomeTeam"] == team) | (df["AwayTeam"] == team)].tail(last_n)
+    res = []
+    gf = ga = 0
+    for _, r in m.iterrows():
+        if r["HomeTeam"] == team:
+            gf += r["FTHG"]
+            ga += r["FTAG"]
+            res.append("W" if r["FTHG"] > r["FTAG"] else ("D" if r["FTHG"] == r["FTAG"] else "L"))
+        else:
+            gf += r["FTAG"]
+            ga += r["FTHG"]
+            res.append("W" if r["FTAG"] > r["FTHG"] else ("D" if r["FTAG"] == r["FTHG"] else "L"))
+    return "-".join(res[::-1]) if res else "—", int(gf), int(ga), len(res)
+
+
+def get_rest_info(history_df: pd.DataFrame, team: str, kickoff_str: str):
+    if history_df.empty or "Kickoff" not in history_df.columns:
+        return 7, "✅ Normal", 1.0
+    df = history_df.copy()
+    df["Kickoff_dt"] = pd.to_datetime(df["Kickoff"], errors="coerce")
+    m = df[((df["HomeTeam"] == team) | (df["AwayTeam"] == team)) & df["Kickoff_dt"].notna()].sort_values("Kickoff_dt")
+    if m.empty:
+        return 7, "✅ Normal", 1.0
+    last_dt = m["Kickoff_dt"].iloc[-1]
+    ref_dt = pd.to_datetime(kickoff_str, errors="coerce")
+    if pd.isna(ref_dt):
+        ref_dt = pd.Timestamp.now()
+    days = max(0, int((ref_dt - last_dt).days))
+    if days < 4:
+        return days, "⚡ Congested", 0.94
+    if days > 10:
+        return days, "🌍 Int. Break", 1.02
+    return days, "✅ Normal", 1.0
+
+
+def match_importance(ht: str, at: str, table: pd.DataFrame):
+    if table.empty:
+        return "🟡 Medium", 1.0
+    hrow = table[table["Team"] == ht]
+    arow = table[table["Team"] == at]
+    if hrow.empty or arow.empty:
+        return "🟡 Medium", 1.0
+    hp, ap = int(hrow["Pos"].iloc[0]), int(arow["Pos"].iloc[0])
+    hz, az = str(hrow["Zone"].iloc[0]), str(arow["Zone"].iloc[0])
+    if ("Relegation" in hz and "Relegation" in az) or (abs(hp - ap) <= 2 and ("Relegation" in hz or "Relegation" in az)):
+        return "🔥 Relegation 6-Pointer", 0.96
+    if ("UCL" in hz or "Title" in hz) and ("UCL" in hz or "Title" in hz) and abs(hp - ap) <= 3:
+        return "🔥 Top-4 / Title Clash", 1.02
+    if "Europa" in hz and "Europa" in az:
+        return "🟠 Europe Chase", 1.0
+    if "Relegation" in hz or "Relegation" in az:
+        return "🟠 Survival Battle", 0.98
+    return "🟡 Medium", 1.0
+
+
+# ---------------- UI Helpers ----------------
 def render_markets_table(title: str, data: dict):
     st.markdown(f"**{title}**")
     rows = [(k, f"{float(v)*100:.1f}%") for k, v in data.items() if isinstance(v, (int, float, np.floating))]
     if rows:
-        st.dataframe(pd.DataFrame(rows, columns=["Market", "Probability"]), width="stretch", hide_index=True)
+        st.dataframe(pd.DataFrame(rows, columns=["Market", "Prob"]), width="stretch", hide_index=True)
 
 
-def render_all_markets(markets: dict):
-    tabs = st.tabs(["1X2 & Handicaps", "Goals & Totals", "BTTS & Score", "Correct Score", "Half-Time / FT"])
-    with tabs[0]:
-        c1, c2 = st.columns(2)
-        with c1:
-            render_markets_table("1X2", markets["1X2"])
-            render_markets_table("Double Chance", markets["Double Chance"])
-            render_markets_table("Draw No Bet", markets["Draw No Bet"])
-        with c2:
-            render_markets_table("Asian Handicap", markets["Asian Handicap"])
-            render_markets_table("Winning Margin", markets["Winning Margin"])
-            render_markets_table("Win to Nil / Clean Sheet", {
-                "Home Win to Nil": markets["Win to Nil"]["Home"],
-                "Away Win to Nil": markets["Win to Nil"]["Away"],
-                "Home Clean Sheet": markets["Clean Sheet"]["Home"],
-                "Away Clean Sheet": markets["Clean Sheet"]["Away"],
-            })
-    with tabs[1]:
-        c1, c2 = st.columns(2)
-        with c1:
-            render_markets_table("Over / Under Goals", markets["Over/Under"])
-            render_markets_table("Total Goal Bands", markets["Total Goal Bands"])
-        with c2:
-            render_markets_table("Team Totals", markets["Team Totals"])
-            render_markets_table("Odd / Even Goals", markets["Odd/Even"])
-    with tabs[2]:
-        c1, c2 = st.columns(2)
-        with c1:
-            render_markets_table("Both Teams to Score (BTTS)", markets["BTTS"])
-        with c2:
-            render_markets_table("BTTS & Match Result", markets["BTTS & Result"])
-    with tabs[3]:
-        cs_rows = [(score, f"{prob:.1f}%") for score, prob in markets["Correct Score"]]
-        st.dataframe(pd.DataFrame(cs_rows, columns=["Correct Score", "Probability"]), width="stretch", hide_index=True)
-    with tabs[4]:
-        c1, c2 = st.columns(2)
-        with c1:
-            render_markets_table("1st Half Result & Goals", markets["1st Half"])
-            render_markets_table("2nd Half Result & Goals", markets["2nd Half"])
-            st.metric("Both Halves Over 0.5 Goals", f"{markets['Both Halves Over 0.5']*100:.1f}%")
-        with c2:
-            render_markets_table("HT / FT (9 Combinations)", markets["HT/FT"])
+def safe_odds(val):
+    if pd.isna(val) or float(val) <= 1.01:
+        return "—"
+    return f"{float(val):.2f}"
 
 
-# ---------------- Multi-Bookmaker Odds Table ----------------
-def render_bookmaker_comparison(row: pd.Series):
-    books = {
-        "Bet365": ("B365H", "B365D", "B365A"),
-        "Pinnacle (Sharp)": ("PSH", "PSD", "PSA"),
-        "Betfair Exchange": ("BFH", "BFD", "BFA"),
-        "William Hill": ("WHH", "WHD", "WHA"),
-        "Market Average": ("AvgH", "AvgD", "AvgA"),
-        "Market Max (Best)": ("MaxH", "MaxD", "MaxA"),
-    }
-    rows = []
-    for name, (ch, cd, ca) in books.items():
-        h = row.get(ch, np.nan) if ch in row else np.nan
-        d = row.get(cd, np.nan) if cd in row else np.nan
-        a = row.get(ca, np.nan) if ca in row else np.nan
-        if pd.notna(h) and float(h) > 1.01:
-            rows.append({
-                "Bookmaker": name,
-                "Home": f"{float(h):.2f}",
-                "Draw": f"{float(d):.2f}" if pd.notna(d) else "—",
-                "Away": f"{float(a):.2f}" if pd.notna(a) else "—",
-            })
-    if rows:
-        st.markdown("**🏦 Bookmaker Odds Comparison (1X2)**")
-        st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
+def render_sb_match_card(ht, at, kickoff, lh, la, markets, row,
+                         h_form, a_form, h_rest, a_rest, imp_label, h2h_stats):
+    oh = row.get("MaxH", row.get("AvgH", row.get("B365H", np.nan)))
+    od = row.get("MaxD", row.get("AvgD", row.get("B365D", np.nan)))
+    oa = row.get("MaxA", row.get("AvgA", row.get("B365A", np.nan)))
+    oo25 = row.get("Max>2.5", row.get("Avg>2.5", row.get("B365>2.5", np.nan)))
+    obtts = row.get("MaxBTTS", row.get("AvgBTTS", row.get("B365BTTS", np.nan)))
 
-    extra = []
-    for label, col in [
-        ("Bet365 Over 2.5", "B365>2.5"),
-        ("Pinnacle Over 2.5", "PS>2.5"),
-        ("Avg Over 2.5", "Avg>2.5"),
-        ("Max Over 2.5", "Max>2.5"),
-        ("Bet365 BTTS Yes", "B365BTTS"),
-        ("Avg BTTS Yes", "AvgBTTS"),
-        ("Max BTTS Yes", "MaxBTTS"),
-    ]:
-        if col in row and pd.notna(row[col]) and float(row[col]) > 1.01:
-            extra.append({"Market": label, "Odds": f"{float(row[col]):.2f}"})
-    if extra:
-        st.markdown("**🏦 Bookmaker Odds — Goals & BTTS**")
-        st.dataframe(pd.DataFrame(extra), width="stretch", hide_index=True)
+    home_ev = ""
+    if pd.notna(oh) and oh > 1.01:
+        v = calculate_value(markets["1X2"]["Home"], float(oh))
+        if v and v["ev_pct"] >= 5:
+            home_ev = "value"
+    draw_ev = ""
+    if pd.notna(od) and od > 1.01:
+        v = calculate_value(markets["1X2"]["Draw"], float(od))
+        if v and v["ev_pct"] >= 5:
+            draw_ev = "value"
+    away_ev = ""
+    if pd.notna(oa) and oa > 1.01:
+        v = calculate_value(markets["1X2"]["Away"], float(oa))
+        if v and v["ev_pct"] >= 5:
+            away_ev = "value"
 
+    html = f"""
+    <div class="sb-league">
+        <span>⚽ {ht} vs {at}</span>
+        <span class="sb-league-meta">{imp_label}</span>
+    </div>
+    <div class="sb-match">
+        <div class="sb-teams">
+            <div class="sb-team">🏠 {ht}</div>
+            <div class="sb-time">🕒 {kickoff}</div>
+            <div class="sb-team away">{at} ✈️</div>
+        </div>
+        <div class="sb-meta">
+            <span class="sb-badge">Form: {h_form}</span>
+            <span class="sb-badge">vs {a_form}</span>
+            <span class="sb-badge">{h_rest}</span>
+            <span class="sb-badge">{a_rest}</span>
+        </div>
+        <div class="sb-odds-row">
+            <div class="sb-odds {home_ev}"><span>1</span>{safe_odds(oh)}</div>
+            <div class="sb-odds {draw_ev}"><span>X</span>{safe_odds(od)}</div>
+            <div class="sb-odds {away_ev}"><span>2</span>{safe_odds(oa)}</div>
+            <div class="sb-odds"><span>O2.5</span>{safe_odds(oo25)}</div>
+            <div class="sb-odds"><span>BTTS</span>{safe_odds(obtts)}</div>
+        </div>
+        <div class="sb-meta" style="margin-top:6px;">
+            🎯 xG: {lh:.2f} — {la:.2f} | H2H: {h2h_stats.get('avg_goals', 2.5):.1f} goals, BTTS {h2h_stats.get('btts_rate', 0.5)*100:.0f}%
+        </div>
+    </div>
+    """
+    st.markdown(html, unsafe_allow_html=True)
 
-# ---------------- Value Bet Calculator ----------------
-def render_value_calculator(markets: dict, ht: str, at: str, kickoff: str, row: pd.Series):
-    with st.expander("💰 Lethal Value Bet Calculator (Sharp De-vig + EV + ¼ Kelly)"):
-        render_bookmaker_comparison(row)
+    with st.expander("📊 All Markets & Value Calculator"):
+        m1, m2, m3 = st.columns(3)
+        m1.metric("Home", f"{markets['1X2']['Home']*100:.1f}%", help=confidence_badge(markets["1X2"]["Home"]))
+        m2.metric("Draw", f"{markets['1X2']['Draw']*100:.1f}%", help=confidence_badge(markets["1X2"]["Draw"]))
+        m3.metric("Away", f"{markets['1X2']['Away']*100:.1f}%", help=confidence_badge(markets["1X2"]["Away"]))
 
-        auto_h = row.get("MaxH", row.get("AvgH", row.get("B365H", np.nan)))
-        auto_d = row.get("MaxD", row.get("AvgD", row.get("B365D", np.nan)))
-        auto_a = row.get("MaxA", row.get("AvgA", row.get("B365A", np.nan)))
-        auto_o25 = row.get("Max>2.5", row.get("Avg>2.5", row.get("B365>2.5", np.nan)))
-        auto_btts = row.get("MaxBTTS", row.get("AvgBTTS", row.get("B365BTTS", np.nan)))
+        m4, m5 = st.columns(2)
+        m4.metric("Over 2.5", f"{markets['Over/Under']['Over 2.5']*100:.1f}%", help=confidence_badge(markets["Over/Under"]["Over 2.5"]))
+        m5.metric("BTTS Yes", f"{markets['BTTS']['Yes']*100:.1f}%", help=confidence_badge(markets["BTTS"]["Yes"]))
 
-        if pd.notna(auto_h) and auto_h > 1.01 and pd.notna(auto_d) and pd.notna(auto_a):
-            st.success("✅ Odds auto-loaded (using Market Max / Best available price by default)")
-
+        st.markdown("**💰 Value Bet Calculator**")
         c1, c2, c3 = st.columns(3)
-        odd_h = c1.number_input(f"{ht} Win Odds", min_value=1.01, value=float(auto_h) if pd.notna(auto_h) and auto_h > 1.01 else 1.80, step=0.01, key=f"oh_{ht}_{at}_{kickoff}")
-        odd_d = c2.number_input("Draw Odds", min_value=1.01, value=float(auto_d) if pd.notna(auto_d) and auto_d > 1.01 else 3.50, step=0.01, key=f"od_{ht}_{at}_{kickoff}")
-        odd_a = c3.number_input(f"{at} Win Odds", min_value=1.01, value=float(auto_a) if pd.notna(auto_a) and auto_a > 1.01 else 4.00, step=0.01, key=f"oa_{ht}_{at}_{kickoff}")
-
-        c4, c5 = st.columns(2)
-        odd_o25 = c4.number_input("Over 2.5 Odds", min_value=1.01, value=float(auto_o25) if pd.notna(auto_o25) and auto_o25 > 1.01 else 1.80, step=0.01, key=f"o25_{ht}_{at}_{kickoff}")
-        odd_btts = c5.number_input("BTTS Yes Odds", min_value=1.01, value=float(auto_btts) if pd.notna(auto_btts) and auto_btts > 1.01 else 1.85, step=0.01, key=f"btts_{ht}_{at}_{kickoff}")
+        odd_h = c1.number_input("Home", min_value=1.01, value=float(oh) if pd.notna(oh) and oh > 1.01 else 1.80, step=0.01, key=f"oh_{ht}_{at}_{kickoff}")
+        odd_d = c2.number_input("Draw", min_value=1.01, value=float(od) if pd.notna(od) and od > 1.01 else 3.50, step=0.01, key=f"od_{ht}_{at}_{kickoff}")
+        odd_a = c3.number_input("Away", min_value=1.01, value=float(oa) if pd.notna(oa) and oa > 1.01 else 4.00, step=0.01, key=f"oa_{ht}_{at}_{kickoff}")
 
         fair_1x2, overround = devig_power([odd_h, odd_d, odd_a])
-        st.caption(f"**Bookmaker 1X2 Margin:** `{overround:.1f}%` | **Sharp Power De-vig Fair Probs:** Home `{fair_1x2[0]*100:.1f}%` / Draw `{fair_1x2[1]*100:.1f}%` / Away `{fair_1x2[2]*100:.1f}%`")
+        st.caption(f"Margin: {overround:.1f}% | Fair: Home {fair_1x2[0]*100:.1f}% / Draw {fair_1x2[1]*100:.1f}% / Away {fair_1x2[2]*100:.1f}%")
 
         checks = [
-            ("Home Win", markets["1X2"]["Home"], odd_h, fair_1x2[0]),
+            ("Home", markets["1X2"]["Home"], odd_h, fair_1x2[0]),
             ("Draw", markets["1X2"]["Draw"], odd_d, fair_1x2[1]),
-            ("Away Win", markets["1X2"]["Away"], odd_a, fair_1x2[2]),
-            ("Over 2.5", markets["Over/Under"]["Over 2.5"], odd_o25, 1.0 / odd_o25),
-            ("BTTS Yes", markets["BTTS"]["Yes"], odd_btts, 1.0 / odd_btts),
+            ("Away", markets["1X2"]["Away"], odd_a, fair_1x2[2]),
         ]
         rows = []
         for label, mprob, odds, fairp in checks:
@@ -915,299 +1063,201 @@ def render_value_calculator(markets: dict, ht: str, at: str, kickoff: str, row: 
                 rows.append({
                     "Market": label,
                     "Model %": f"{mprob*100:.1f}%",
-                    "Sharp Fair %": f"{fairp*100:.1f}%",
+                    "Fair %": f"{fairp*100:.1f}%",
                     "Odds": f"{odds:.2f}",
                     "EV %": f"{v['ev_pct']:+.1f}%",
-                    "¼ Kelly": f"{v['quarter_kelly_pct']:.1f}%",
                     "Verdict": status,
                 })
         st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
 
-
-# ---------------- Backtest with ROI ----------------
-def run_backtest(history_df: pd.DataFrame, test_size: int = 50):
-    if history_df is None or len(history_df) < 30:
-        return None
-    df = history_df.reset_index(drop=True)
-    n = len(df)
-    test_n = min(test_size, max(10, int(n * 0.30)))
-    start_idx = n - test_n
-    if start_idx < 15:
-        return None
-    correct_1x2 = correct_btts = correct_o25 = total = 0
-    brier_btts, brier_o25 = [], []
-    bets = wins = 0
-    staked = profit = 0.0
-    for i in range(start_idx, n):
-        train_df = df.iloc[:i]
-        pool, avg_h, avg_a = compute_strengths(train_df)
-        ht = str(df.iloc[i]["HomeTeam"]).strip()
-        at = str(df.iloc[i]["AwayTeam"]).strip()
-        if ht not in pool or at not in pool or ht == at:
-            continue
-        lh = max(pool[ht]["att_h"] * pool[at]["def_a"] * avg_h * pool[ht]["mom_att"], 0.2)
-        la = max(pool[at]["att_a"] * pool[ht]["def_h"] * avg_a * pool[at]["mom_att"], 0.2)
-        mk = predict_all_markets(lh, la)
-        fthg = float(df.iloc[i]["FTHG"])
-        ftag = float(df.iloc[i]["FTAG"])
-        actual_1x2 = "Home" if fthg > ftag else ("Draw" if fthg == ftag else "Away")
-        pred_1x2 = max(mk["1X2"], key=mk["1X2"].get)
-        actual_btts = 1.0 if (fthg > 0 and ftag > 0) else 0.0
-        pred_btts = 1.0 if mk["BTTS"]["Yes"] >= 0.5 else 0.0
-        actual_o25 = 1.0 if (fthg + ftag) > 2.5 else 0.0
-        pred_o25 = 1.0 if mk["Over/Under"]["Over 2.5"] >= 0.5 else 0.0
-        correct_1x2 += 1 if actual_1x2 == pred_1x2 else 0
-        correct_btts += 1 if actual_btts == pred_btts else 0
-        correct_o25 += 1 if actual_o25 == pred_o25 else 0
-        brier_btts.append((mk["BTTS"]["Yes"] - actual_btts) ** 2)
-        brier_o25.append((mk["Over/Under"]["Over 2.5"] - actual_o25) ** 2)
-        total += 1
-        row = df.iloc[i]
-        odds_h = row.get("AvgH", row.get("B365H", np.nan))
-        odds_d = row.get("AvgD", row.get("B365D", np.nan))
-        odds_a = row.get("AvgA", row.get("B365A", np.nan))
-        if pd.notna(odds_h) and pd.notna(odds_d) and pd.notna(odds_a) and odds_h > 1.01:
-            ev_h = mk["1X2"]["Home"] * odds_h - 1.0
-            ev_d = mk["1X2"]["Draw"] * odds_d - 1.0
-            ev_a = mk["1X2"]["Away"] * odds_a - 1.0
-            best_ev, best_side, best_odd = max([(ev_h, "Home", odds_h), (ev_d, "Draw", odds_d), (ev_a, "Away", odds_a)], key=lambda x: x[0])
-            if best_ev >= 0.05:
-                bets += 1
-                staked += 1.0
-                if actual_1x2 == best_side:
-                    wins += 1
-                    profit += (best_odd - 1.0)
-                else:
-                    profit -= 1.0
-    if total == 0:
-        return None
-    roi = (profit / staked * 100.0) if staked > 0 else 0.0
-    return {
-        "tested_matches": total,
-        "acc_1x2": correct_1x2 / total,
-        "acc_btts": correct_btts / total,
-        "acc_o25": correct_o25 / total,
-        "brier_btts": float(np.mean(brier_btts)),
-        "brier_o25": float(np.mean(brier_o25)),
-        "value_bets": bets,
-        "value_wins": wins,
-        "roi_pct": roi,
-    }
+        st.markdown("**📋 All Markets**")
+        tabs = st.tabs(["1X2", "Goals", "BTTS", "CS", "HT/FT"])
+        with tabs[0]:
+            render_markets_table("1X2", markets["1X2"])
+            render_markets_table("Double Chance", markets["Double Chance"])
+            render_markets_table("Draw No Bet", markets["Draw No Bet"])
+        with tabs[1]:
+            render_markets_table("Over/Under", markets["Over/Under"])
+            render_markets_table("Team Totals", markets["Team Totals"])
+        with tabs[2]:
+            render_markets_table("BTTS", markets["BTTS"])
+            render_markets_table("BTTS & Result", markets["BTTS & Result"])
+        with tabs[3]:
+            cs_rows = [(s, f"{p:.1f}%") for s, p in markets["Correct Score"]]
+            st.dataframe(pd.DataFrame(cs_rows, columns=["Score", "Prob"]), width="stretch", hide_index=True)
+        with tabs[4]:
+            render_markets_table("1st Half", markets["1st Half"])
+            render_markets_table("2nd Half", markets["2nd Half"])
+            render_markets_table("HT/FT", markets["HT/FT"])
 
 
-# ---------------- Live Panel ----------------
 @st.fragment(run_every=60)
-def live_scores_panel(league_name: str):
+def live_strip(league_name: str, token: str):
     code = API_COMPETITIONS.get(league_name)
-    if not code:
+    if not code or not token:
         return
-    st.markdown(f"### 🔴 LIVE SCORES — {league_name} (auto-refresh 60s)")
-    live_df = fetch_live_matches(code, TOKEN)
+    live_df = fetch_live_matches(code, token)
     if live_df.empty:
-        st.caption("No live matches right now.")
         return
-    for _, r in live_df.iterrows():
-        with st.container(border=True):
-            c1, c2, c3 = st.columns([2, 2, 2])
-            with c1:
-                if str(r["HomeLogo"]).startswith("http"):
-                    try:
-                        st.image(r["HomeLogo"], width=40)
-                    except Exception:
-                        pass
-                st.markdown(f"**🏠 {r['Home']}**")
-            with c2:
-                st.markdown(f"### {r['Score']}")
-                st.caption(f"`{r['Status']} {r['Minute']}'`")
-            with c3:
-                if str(r["AwayLogo"]).startswith("http"):
-                    try:
-                        st.image(r["AwayLogo"], width=40)
-                    except Exception:
-                        pass
-                st.markdown(f"**✈️ {r['Away']}**")
+    st.markdown("### 🔴 LIVE NOW")
+    for _, lr in live_df.iterrows():
+        st.markdown(f"""
+        <div class="sb-match" style="border-radius:8px; margin-bottom:6px;">
+            <div class="sb-teams">
+                <div class="sb-team">🏠 {lr['Home']}</div>
+                <div class="sb-score"><span class="sb-live-dot"></span>{lr['Score']}</div>
+                <div class="sb-team away">{lr['Away']} ✈️</div>
+            </div>
+            <div class="sb-meta">⏱️ {lr['Minute']}' — {lr['Status']}</div>
+        </div>
+        """, unsafe_allow_html=True)
 
 
-# ---------------- Sidebar ----------------
+# ---------------- Main App ----------------
 st.markdown("""
-<div class="hero-box">
-    <div class="hero-title">⚽ RESAM FOOTY</div>
-    <div class="hero-sub">Multi-Bookmaker Odds for EPL, La Liga, Bundesliga, Serie A, Eredivisie, Ligue 1 • Sharp Power De-vig • Lethal Edge Scanner • UCL/Europa/Conference</div>
+<div class="sb-header">
+    <span class="sb-logo">RESAM FOOTY</span>
+    <span class="sb-balance">⚡ Sharp Edge</span>
 </div>
 """, unsafe_allow_html=True)
 
-with st.sidebar:
-    st.header("⚙️ Setup")
+# Top controls (accessible directly without hidden sidebar)
+with st.expander("⚙️ Settings & League", expanded=False):
     league_name = st.selectbox("Select League", ALL_LEAGUES)
-
     min_ev = st.slider("Min EV % for Value Scanner", 0.0, 15.0, 5.0, 0.5)
-
-    if not TOKEN:
-        st.divider()
-        st.subheader("🔑 API Token")
-        manual_token = st.text_input("football-data.org Token", type="password")
-        if manual_token.strip():
-            TOKEN = manual_token.strip()
-    if not APIFY_TOKEN:
-        manual_apify = st.text_input("Apify Token (optional)", type="password")
-        if manual_apify.strip():
-            APIFY_TOKEN = manual_apify.strip()
-
-    st.divider()
-    st.subheader("📰 Apify News Sentiment")
-    use_news = st.checkbox("Adjust predictions with news sentiment", value=bool(APIFY_TOKEN))
-    if APIFY_TOKEN:
-        st.caption("✅ Apify token loaded")
-    else:
-        st.caption("⚠️ No Apify token entered")
-
-    st.divider()
-    st.subheader("📥 Upload CSV (Extra Fixtures)")
-    uploaded = st.file_uploader("CSV with HomeTeam, AwayTeam, FTHG, FTAG", type=["csv"])
-    uploaded_hist, uploaded_upc = pd.DataFrame(), pd.DataFrame()
-    if uploaded is not None:
-        try:
-            up_df = pd.read_csv(uploaded, encoding="latin1", on_bad_lines="skip")
-            rename = {
-                "home": "HomeTeam", "Home": "HomeTeam", "home_team": "HomeTeam", "HomeTeam": "HomeTeam",
-                "away": "AwayTeam", "Away": "AwayTeam", "away_team": "AwayTeam", "AwayTeam": "AwayTeam",
-                "ft_home": "FTHG", "home_goals": "FTHG", "HG": "FTHG", "FTHG": "FTHG",
-                "ft_away": "FTAG", "away_goals": "FTAG", "AG": "FTAG", "FTAG": "FTAG",
-            }
-            up_df = up_df.rename(columns=rename)
-            if {"HomeTeam", "AwayTeam"}.issubset(up_df.columns):
-                up_df["HomeTeam"] = up_df["HomeTeam"].astype(str).str.strip()
-                up_df["AwayTeam"] = up_df["AwayTeam"].astype(str).str.strip()
-                if "FTHG" in up_df.columns and "FTAG" in up_df.columns:
-                    up_df["FTHG"] = pd.to_numeric(up_df["FTHG"], errors="coerce")
-                    up_df["FTAG"] = pd.to_numeric(up_df["FTAG"], errors="coerce")
-                    uploaded_hist = up_df.dropna(subset=["FTHG", "FTAG"]).copy()
-                    uploaded_upc = up_df[up_df["FTHG"].isna() | up_df["FTAG"].isna()].copy()
-                else:
-                    uploaded_upc = up_df.copy()
-                st.success(f"Loaded: {len(uploaded_hist)} results, {len(uploaded_upc)} fixtures")
-        except Exception as e:
-            st.warning(f"CSV parse error: {e}")
-
+    use_news = st.checkbox("Use Apify News Sentiment", value=bool(APIFY_TOKEN))
     if st.button("🔄 Reload Data"):
         st.cache_data.clear()
         st.rerun()
 
-if not TOKEN and league_name in API_COMPETITIONS:
-    st.error("football-data.org token missing. Add FOOTBALL_DATA_TOKEN in Streamlit Secrets or enter it in the sidebar.")
-    st.stop()
+# Default league if expander not touched
+if "league_name" not in locals():
+    league_name = ALL_LEAGUES[0]
+if "min_ev" not in locals():
+    min_ev = 5.0
+if "use_news" not in locals():
+    use_news = bool(APIFY_TOKEN)
 
-# ---------------- Load Competition ----------------
 history_df, upcoming_df = pd.DataFrame(), pd.DataFrame()
 pool, avg_h, avg_a = {}, 1.4, 1.1
 
 if league_name in UK_LEAGUE_CODES:
-    # Load results + fixtures + multi-bookmaker odds from football-data.co.uk
     code = UK_LEAGUE_CODES[league_name]
-    with st.spinner(f"Loading {league_name} ({code}) from football-data.co.uk..."):
+    with st.spinner(f"Loading {league_name}..."):
         history_df, upcoming_df = fetch_uk_league_data(code)
         if not history_df.empty:
             pool, avg_h, avg_a = compute_strengths(history_df)
-
 elif league_name in API_COMPETITIONS:
     code = API_COMPETITIONS[league_name]
-    with st.spinner(f"Loading {league_name} from football-data.org..."):
+    with st.spinner(f"Loading {league_name}..."):
         history_df, upcoming_df = fetch_api_matches(code, TOKEN)
     if not history_df.empty:
         pool, avg_h, avg_a = compute_strengths(history_df)
-
 elif league_name in CSV_COMPETITIONS:
     urls = CSV_COMPETITIONS[league_name]
-    with st.spinner(f"Loading {league_name} from open-matchday..."):
+    with st.spinner(f"Loading {league_name}..."):
         history_df, upcoming_df = fetch_open_matchday_csv(urls)
     if not history_df.empty:
         pool, avg_h, avg_a = compute_strengths(history_df)
 
-# Merge uploaded CSV
-if not uploaded_hist.empty:
-    history_df = pd.concat([history_df, uploaded_hist], ignore_index=True) if not history_df.empty else uploaded_hist
-    c_pool, c_h, c_a = compute_strengths(uploaded_hist)
-    pool.update(c_pool)
-    avg_h, avg_a = c_h, c_a
-if not uploaded_upc.empty:
-    upcoming_df = pd.concat([upcoming_df, uploaded_upc], ignore_index=True) if not upcoming_df.empty else uploaded_upc
-
-# Attach UK odds for UCL/other if available (rare)
-if league_name not in UK_LEAGUE_CODES and not upcoming_df.empty and league_name in API_COMPETITIONS:
-    pass
-
 if not upcoming_df.empty:
     upcoming_df = upcoming_df.head(20).copy()
 
-# Ensure all upcoming teams in pool & attach logos via TheSportsDB
+league_table = build_league_table(history_df)
+
 if not upcoming_df.empty:
     for idx, row in upcoming_df.iterrows():
         ht = str(row.get("HomeTeam", "")).strip()
         at = str(row.get("AwayTeam", "")).strip()
         if ht and ht not in pool:
-            pool[ht] = {"att_h": 1.0, "def_h": 1.0, "att_a": 1.0, "def_a": 1.0,
-                        "mom_att": 1.0, "mom_def": 1.0, "matches": 0}
+            pool[ht] = {"att_h": 1.0, "def_h": 1.0, "att_a": 1.0, "def_a": 1.0, "mom_att": 1.0, "mom_def": 1.0, "matches": 0}
         if at and at not in pool:
-            pool[at] = {"att_h": 1.0, "def_h": 1.0, "att_a": 1.0, "def_a": 1.0,
-                        "mom_att": 1.0, "mom_def": 1.0, "matches": 0}
+            pool[at] = {"att_h": 1.0, "def_h": 1.0, "att_a": 1.0, "def_a": 1.0, "mom_att": 1.0, "mom_def": 1.0, "matches": 0}
         if "HomeLogo" not in upcoming_df.columns or pd.isna(row.get("HomeLogo")) or not str(row.get("HomeLogo", "")).startswith("http"):
             upcoming_df.at[idx, "HomeLogo"] = get_team_logo(ht)
         if "AwayLogo" not in upcoming_df.columns or pd.isna(row.get("AwayLogo")) or not str(row.get("AwayLogo", "")).startswith("http"):
             upcoming_df.at[idx, "AwayLogo"] = get_team_logo(at)
 
 if not pool:
-    st.warning("No data loaded. Check your API token or try another competition / upload CSV.")
+    st.warning("No data loaded. Try another league or check API token.")
     st.stop()
 
-# ---------------- Live Scores ----------------
+# Live strip
 if league_name in API_COMPETITIONS and TOKEN:
-    live_scores_panel(league_name)
-    st.divider()
+    live_strip(league_name, TOKEN)
 
-# ---------------- Pre-compute predictions & Lethal Edge Scanner ----------------
-match_cache = []
+# Section pills
+st.markdown("""
+<div style="margin-bottom:10px;">
+    <span class="sb-pill active">⚽ TODAY'S FOOTBALL</span>
+    <span class="sb-pill">🕒 NEXT 3 HOURS</span>
+    <span class="sb-pill">🔥 VALUE BETS</span>
+</div>
+""", unsafe_allow_html=True)
+
+# Precompute scanner + matches
 scanner_rows = []
+match_items = []
 
-for _, row in upcoming_df.head(20).iterrows():
+for _, row in upcoming_df.head(15).iterrows():
     ht = str(row.get("HomeTeam", "")).strip()
     at = str(row.get("AwayTeam", "")).strip()
     if not ht or not at or ht == at:
         continue
+    kickoff = str(row.get("Kickoff", "TBA"))
 
     lh_base = pool[ht]["att_h"] * pool[at]["def_a"] * avg_h * pool[ht]["mom_att"] * pool[at]["mom_def"]
     la_base = pool[at]["att_a"] * pool[ht]["def_h"] * avg_a * pool[at]["mom_att"] * pool[ht]["mom_def"]
 
-    home_sent, home_label = 0.0, "Neutral"
-    away_sent, away_label = 0.0, "Neutral"
-    if use_news and APIFY_TOKEN:
-        home_sent, home_label = fetch_team_sentiment(ht, APIFY_TOKEN)
-        away_sent, away_label = fetch_team_sentiment(at, APIFY_TOKEN)
+    h2h_df, h2h_stats = get_h2h(history_df, ht, at)
+    h2h_mult_h, h2h_mult_a = 1.0, 1.0
+    if h2h_stats.get("played", 0) >= 3:
+        if h2h_stats["home_rate"] >= 0.6:
+            h2h_mult_h = 1.04
+            h2h_mult_a = 0.97
+        elif h2h_stats["away_rate"] >= 0.6:
+            h2h_mult_h = 0.97
+            h2h_mult_a = 1.04
+        if h2h_stats["avg_goals"] >= 3.2:
+            h2h_mult_h *= 1.03
+            h2h_mult_a *= 1.03
+        elif h2h_stats["avg_goals"] <= 1.8:
+            h2h_mult_h *= 0.96
+            h2h_mult_a *= 0.96
 
-    lh = max(lh_base * (1.0 + home_sent * 0.10), 0.2)
-    la = max(la_base * (1.0 + away_sent * 0.10), 0.2)
+    h_days, h_rest, h_fatigue = get_rest_info(history_df, ht, kickoff)
+    a_days, a_rest, a_fatigue = get_rest_info(history_df, at, kickoff)
+    imp_label, imp_mult = match_importance(ht, at, league_table)
+
+    home_sent, home_label = (fetch_team_sentiment(ht, APIFY_TOKEN) if use_news and APIFY_TOKEN else (0.0, "Neutral"))
+    away_sent, away_label = (fetch_team_sentiment(at, APIFY_TOKEN) if use_news and APIFY_TOKEN else (0.0, "Neutral"))
+
+    lh = max(lh_base * h2h_mult_h * h_fatigue * imp_mult * (1.0 + home_sent * 0.10), 0.2)
+    la = max(la_base * h2h_mult_a * a_fatigue * imp_mult * (1.0 + away_sent * 0.10), 0.2)
     markets = predict_all_markets(lh, la)
 
-    match_cache.append((row, ht, at, lh, la, markets, home_sent, home_label, away_sent, away_label))
+    h_form, _, _, _ = get_form_string(history_df, ht)
+    a_form, _, _, _ = get_form_string(history_df, at)
 
+    match_items.append({
+        "row": row, "ht": ht, "at": at, "kickoff": kickoff,
+        "lh": lh, "la": la, "markets": markets,
+        "h_form": h_form, "a_form": a_form,
+        "h_rest": h_rest, "a_rest": a_rest,
+        "imp_label": imp_label, "h2h_stats": h2h_stats,
+    })
+
+    # Scanner check
     oh = row.get("MaxH", row.get("AvgH", row.get("B365H", np.nan)))
     od = row.get("MaxD", row.get("AvgD", row.get("B365D", np.nan)))
     oa = row.get("MaxA", row.get("AvgA", row.get("B365A", np.nan)))
-    oo25 = row.get("Max>2.5", row.get("Avg>2.5", row.get("B365>2.5", np.nan)))
-    obtts = row.get("MaxBTTS", row.get("AvgBTTS", row.get("B365BTTS", np.nan)))
-
     if pd.notna(oh) and pd.notna(od) and pd.notna(oa) and oh > 1.01 and od > 1.01 and oa > 1.01:
         fair_1x2, overround = devig_power([oh, od, oa])
-        checks = [
-            ("Home Win", markets["1X2"]["Home"], oh, fair_1x2[0]),
+        for label, mprob, odds, fairp in [
+            ("Home", markets["1X2"]["Home"], oh, fair_1x2[0]),
             ("Draw", markets["1X2"]["Draw"], od, fair_1x2[1]),
-            ("Away Win", markets["1X2"]["Away"], oa, fair_1x2[2]),
-        ]
-        if pd.notna(oo25) and oo25 > 1.01:
-            checks.append(("Over 2.5", markets["Over/Under"]["Over 2.5"], oo25, 1.0 / oo25))
-        if pd.notna(obtts) and obtts > 1.01:
-            checks.append(("BTTS Yes", markets["BTTS"]["Yes"], obtts, 1.0 / obtts))
-
-        for label, mprob, odds, fairp in checks:
+            ("Away", markets["1X2"]["Away"], oa, fair_1x2[2]),
+        ]:
             v = calculate_value(mprob, odds, fairp)
             if v and v["ev_pct"] >= min_ev:
                 conf = confidence_badge(mprob)
@@ -1215,161 +1265,49 @@ for _, row in upcoming_df.head(20).iterrows():
                     continue
                 scanner_rows.append({
                     "Match": f"{ht} vs {at}",
-                    "Kickoff": str(row.get("Kickoff", "TBA")),
                     "Market": label,
-                    "Model %": f"{mprob*100:.1f}%",
-                    "Sharp Fair %": f"{fairp*100:.1f}%",
-                    "Best Odds": f"{odds:.2f}",
+                    "Odds": f"{odds:.2f}",
                     "EV %": round(v["ev_pct"], 1),
-                    "¼ Kelly %": round(v["quarter_kelly_pct"], 1),
-                    "Margin %": round(overround, 1),
                     "Confidence": conf,
+                    "Importance": imp_label,
                 })
 
-# ---------------- Lethal Edge Scanner UI ----------------
+# Lethal Edge Scanner
 if scanner_rows:
-    st.subheader("🔥 Lethal Edge Scanner (Best Value Bets)")
-    scan_df = pd.DataFrame(scanner_rows).sort_values("EV %", ascending=False).reset_index(drop=True)
-    st.dataframe(scan_df, width="stretch", hide_index=True)
-    st.caption(f"Showing bets with EV ≥ {min_ev:.1f}% using best available bookmaker odds. Only bet if EV ≥ 5%, confidence ≥ Medium, margin < 8%.")
-    st.divider()
-
-# ---------------- Upcoming Matches ----------------
-st.subheader(f"📅 Upcoming Matches & Markets — {league_name}")
-
-if match_cache:
-    for row, ht, at, lh, la, markets, home_sent, home_label, away_sent, away_label in match_cache:
-        home_logo = str(row.get("HomeLogo", "") or "").strip()
-        away_logo = str(row.get("AwayLogo", "") or "").strip()
-        kickoff = str(row.get("Kickoff", "TBA"))
-
-        with st.container(border=True):
-            c1, c2, c3 = st.columns([2, 2, 2])
-            with c1:
-                if home_logo.startswith("http"):
-                    try:
-                        st.image(home_logo, width=48)
-                    except Exception:
-                        pass
-                st.markdown(f"**🏠 {ht}**")
-                if use_news and APIFY_TOKEN:
-                    st.caption(f"📰 {home_label} ({home_sent:+.2f})")
-            with c2:
-                st.markdown(f"**🕒 {kickoff}**")
-                st.caption(f"xG: {lh:.2f} — {la:.2f}")
-            with c3:
-                if away_logo.startswith("http"):
-                    try:
-                        st.image(away_logo, width=48)
-                    except Exception:
-                        pass
-                st.markdown(f"**✈️ {at}**")
-                if use_news and APIFY_TOKEN:
-                    st.caption(f"📰 {away_label} ({away_sent:+.2f})")
-
-            m1, m2, m3, m4, m5 = st.columns(5)
-            m1.metric("Home", f"{markets['1X2']['Home']*100:.1f}%", help=confidence_badge(markets["1X2"]["Home"]))
-            m2.metric("Draw", f"{markets['1X2']['Draw']*100:.1f}%", help=confidence_badge(markets["1X2"]["Draw"]))
-            m3.metric("Away", f"{markets['1X2']['Away']*100:.1f}%", help=confidence_badge(markets["1X2"]["Away"]))
-            m4.metric("Over 2.5", f"{markets['Over/Under']['Over 2.5']*100:.1f}%", help=confidence_badge(markets["Over/Under"]["Over 2.5"]))
-            m5.metric("BTTS Yes", f"{markets['BTTS']['Yes']*100:.1f}%", help=confidence_badge(markets["BTTS"]["Yes"]))
-
-            # Show best available bookmaker odds if present
-            if "MaxH" in row and pd.notna(row["MaxH"]) and float(row["MaxH"]) > 1.01:
-                st.caption(
-                    f"🏦 Best Available Odds — Home `{row['MaxH']:.2f}` | Draw `{row['MaxD']:.2f}` | Away `{row['MaxA']:.2f}`"
-                    + (f" | Over 2.5 `{row['Max>2.5']:.2f}`" if "Max>2.5" in row and pd.notna(row["Max>2.5"]) else "")
-                    + (f" | BTTS `{row['MaxBTTS']:.2f}`" if "MaxBTTS" in row and pd.notna(row["MaxBTTS"]) else "")
-                )
-
-            st.caption(
-                f"Confidence — Home: {confidence_badge(markets['1X2']['Home'])} | "
-                f"Over 2.5: {confidence_badge(markets['Over/Under']['Over 2.5'])} | "
-                f"BTTS: {confidence_badge(markets['BTTS']['Yes'])}"
-            )
-
-            top_str = " | ".join([f"{s} ({p:.1f}%)" for s, p in markets["Correct Score"][:3]])
-            st.caption(f"🎯 Top scorelines: {top_str}")
-
-            render_value_calculator(markets, ht, at, kickoff, row)
-
-            with st.expander("📊 View All Markets (SportyBet Style)"):
-                render_all_markets(markets)
-else:
-    st.info("No upcoming fixtures found for this competition. Upload a CSV in the sidebar to add fixtures.")
-
-# ---------------- Backtest ----------------
-if not history_df.empty and len(history_df) >= 30:
-    with st.expander("📈 Model Backtest (Accuracy + Simulated Value Betting ROI)"):
-        st.caption("Walk-forward test using historical bookmaker odds (Avg/Bet365) to simulate flat-stake betting when EV ≥ 5%.")
-        if st.button("Run Backtest"):
-            with st.spinner("Running backtest..."):
-                bt = run_backtest(history_df)
-            if bt:
-                c1, c2, c3 = st.columns(3)
-                c1.metric("1X2 Accuracy", f"{bt['acc_1x2']*100:.1f}%")
-                c2.metric("BTTS Accuracy", f"{bt['acc_btts']*100:.1f}%")
-                c3.metric("Over 2.5 Accuracy", f"{bt['acc_o25']*100:.1f}%")
-
-                c4, c5, c6 = st.columns(3)
-                c4.metric("BTTS Brier", f"{bt['brier_btts']:.3f}")
-                c5.metric("Over 2.5 Brier", f"{bt['brier_o25']:.3f}")
-                c6.metric("Value Bets / Wins", f"{bt['value_bets']} / {bt['value_wins']}")
-
-                st.metric("Simulated ROI % (1X2 Value Bets)", f"{bt['roi_pct']:+.1f}%")
-            else:
-                st.info("Not enough matches to backtest.")
-
-# ---------------- Manual Match Predictor ----------------
-st.divider()
-st.subheader("🎯 Custom Match Predictor — All Markets")
-
-teams = sorted(pool.keys())
-if len(teams) >= 2:
-    c1, c2 = st.columns(2)
-    with c1:
-        home_team = st.selectbox("🏠 Home Team", teams, index=0)
-    with c2:
-        away_team = st.selectbox("✈️ Away Team", teams, index=1)
-
-    if home_team != away_team:
-        lh_base = pool[home_team]["att_h"] * pool[away_team]["def_a"] * avg_h * pool[home_team]["mom_att"] * pool[away_team]["mom_def"]
-        la_base = pool[away_team]["att_a"] * pool[home_team]["def_h"] * avg_a * pool[away_team]["mom_att"] * pool[home_team]["mom_def"]
-
-        home_sent, home_label = 0.0, "Neutral"
-        away_sent, away_label = 0.0, "Neutral"
-        if use_news and APIFY_TOKEN:
-            home_sent, home_label = fetch_team_sentiment(home_team, APIFY_TOKEN)
-            away_sent, away_label = fetch_team_sentiment(away_team, APIFY_TOKEN)
-
-        lh = max(lh_base * (1.0 + home_sent * 0.10), 0.2)
-        la = max(la_base * (1.0 + away_sent * 0.10), 0.2)
-        markets = predict_all_markets(lh, la)
-
-        st.markdown(f"### {home_team} vs {away_team}")
-        st.caption(f"Expected Goals: {home_team} {lh:.2f} — {la:.2f} {away_team}")
-
-        c1, c2, c3 = st.columns(3)
-        c1.metric("🏠 Home", f"{markets['1X2']['Home']*100:.1f}%")
-        c2.metric("🤝 Draw", f"{markets['1X2']['Draw']*100:.1f}%")
-        c3.metric("✈️ Away", f"{markets['1X2']['Away']*100:.1f}%")
-        c4, c5 = st.columns(2)
-        c4.metric("⚽ Over 2.5", f"{markets['Over/Under']['Over 2.5']*100:.1f}%")
-        c5.metric("🥅 BTTS Yes", f"{markets['BTTS']['Yes']*100:.1f}%")
-
-        st.caption(
-            f"Confidence — Home: {confidence_badge(markets['1X2']['Home'])} | "
-            f"Over 2.5: {confidence_badge(markets['Over/Under']['Over 2.5'])} | "
-            f"BTTS: {confidence_badge(markets['BTTS']['Yes'])}"
+    with st.expander("🔥 Lethal Edge Scanner (Best Value Bets)", expanded=True):
+        st.dataframe(
+            pd.DataFrame(scanner_rows).sort_values("EV %", ascending=False).reset_index(drop=True),
+            width="stretch",
+            hide_index=True,
         )
 
-        if use_news and APIFY_TOKEN:
-            st.caption(f"📰 News Sentiment — {home_team}: {home_label} ({home_sent:+.2f}) | {away_team}: {away_label} ({away_sent:+.2f})")
-
-        render_all_markets(markets)
-    else:
-        st.warning("Pick two different teams.")
+# Match cards
+st.subheader(f"📅 {league_name}")
+if match_items:
+    for item in match_items:
+        render_sb_match_card(
+            item["ht"], item["at"], item["kickoff"],
+            item["lh"], item["la"], item["markets"], item["row"],
+            item["h_form"], item["a_form"],
+            item["h_rest"], item["a_rest"],
+            item["imp_label"], item["h2h_stats"],
+        )
 else:
-    st.info("Not enough teams in database to run manual prediction.")
+    st.info("No upcoming fixtures found for this league.")
+
+# League table
+if not league_table.empty:
+    with st.expander("🏆 League Table & Zones"):
+        st.dataframe(league_table[["Pos", "Team", "P", "Pts", "GD", "Zone"]], width="stretch", hide_index=True)
+
+# Bottom nav
+st.markdown("""
+<div class="sb-bottom-nav">
+    <div class="sb-nav-item active"><span class="sb-nav-icon">🏠</span>Home</div>
+    <div class="sb-nav-item"><span class="sb-nav-icon">📊</span>Live</div>
+    <div class="sb-nav-item"><span class="sb-nav-icon">💰</span>Value</div>
+    <div class="sb-nav-item"><span class="sb-nav-icon">👤</span>Me</div>
+</div>
+""", unsafe_allow_html=True)
 
 st.caption("Statistical estimates only — not betting advice. Data by football-data.co.uk, football-data.org, TheSportsDB, open-matchday & Apify.")
