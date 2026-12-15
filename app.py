@@ -17,10 +17,17 @@ st.set_page_config(
 # ---------------- MORBIUS SportyBet Mobile Styling ----------------
 st.markdown("""
 <style>
-    .block-container { padding-top: 0.5rem; padding-bottom: 5rem; max-width: 500px; margin: auto; }
+    .block-container { padding-top: 0.5rem; padding-bottom: 6rem; max-width: 500px; margin: auto; }
     .stApp { background: #0a0e14; color: #f1f5f9; font-family: "Times New Roman", Times, serif; }
-    h1, h2, h3, h4, h5, h6, p, div, span, label, button, select, input {
-        font-family: "Times New Roman", Times, serif !important;
+    h1, h2, h3, h4, h5, h6, p, div, label, button, select, input {
+        font-family: "Times New Roman", Times, serif;
+    }
+    /* Protect Streamlit material icons from serif override */
+    span[data-testid="stIconMaterial"],
+    .material-symbols-rounded,
+    [data-testid="stExpanderToggleIcon"],
+    [class*="material-symbols"] {
+        font-family: "Material Symbols Rounded", "Material Icons", sans-serif !important;
     }
     .sb-header {
         background: #131a24; padding: 10px 14px; border-bottom: 1px solid #1f2a37;
@@ -38,7 +45,7 @@ st.markdown("""
         background: #131a24; padding: 8px 12px; border-radius: 8px 8px 0 0;
         border: 1px solid #1f2a37; border-bottom: none; font-size: 0.82rem;
         font-weight: 700; color: #00b74a; display: flex; justify-content: space-between;
-        align-items: center; margin-top: 8px;
+        align-items: center; margin-top: 10px;
     }
     .sb-league-meta { font-size: 0.68rem; color: #8b98a8; font-weight: 400; }
     .sb-match {
@@ -47,9 +54,10 @@ st.markdown("""
     }
     .sb-match:last-child { border-radius: 0 0 8px 8px; margin-bottom: 10px; }
     .sb-teams { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-    .sb-team { font-size: 0.82rem; font-weight: 700; color: #f1f5f9; width: 42%; }
-    .sb-team.away { text-align: right; }
-    .sb-time { font-size: 0.7rem; color: #8b98a8; text-align: center; width: 16%; }
+    .sb-team { font-size: 0.82rem; font-weight: 700; color: #f1f5f9; width: 42%; display: flex; align-items: center; gap: 5px; }
+    .sb-team.away { text-align: right; justify-content: flex-end; }
+    .sb-team img { width: 20px; height: 20px; object-fit: contain; }
+    .sb-time { font-size: 0.68rem; color: #8b98a8; text-align: center; width: 16%; }
     .sb-score { font-size: 1rem; font-weight: 800; color: #00b74a; text-align: center; width: 20%; }
     .sb-live-dot {
         display: inline-block; width: 8px; height: 8px; background: #ef4444;
@@ -61,14 +69,22 @@ st.markdown("""
         flex: 1; background: #1f2a37; border: 1px solid #2d3a4a; border-radius: 6px;
         padding: 6px 2px; text-align: center; font-size: 0.72rem; font-weight: 700; color: #f1f5f9;
     }
-    .sb-odds span { display: block; font-size: 0.6rem; color: #8b98a8; font-weight: 400; margin-bottom: 1px; }
+    .sb-odds span { display: block; font-size: 0.58rem; color: #8b98a8; font-weight: 400; margin-bottom: 1px; }
     .sb-odds.value { border-color: #00b74a; background: #0d2818; color: #4ade80; }
-    .sb-meta { font-size: 0.65rem; color: #8b98a8; margin-top: 5px; line-height: 1.4; }
+    .sb-odds.model { border-color: #334155; color: #cbd5e1; }
+    .sb-meta { font-size: 0.65rem; color: #8b98a8; margin-top: 5px; line-height: 1.45; }
     .sb-badge {
         display: inline-block; background: #1f2a37; padding: 2px 6px;
         border-radius: 4px; font-size: 0.62rem; margin-right: 4px; color: #cbd5e1;
     }
-    .sb-social a { color: #00b74a; font-size: 0.72rem; margin-right: 8px; text-decoration: none; }
+    .form-pill {
+        display: inline-block; width: 16px; height: 16px; line-height: 16px; text-align: center;
+        border-radius: 4px; font-size: 0.6rem; font-weight: 800; margin-right: 2px;
+    }
+    .form-pill.w { background: #0a3b1f; color: #4ade80; }
+    .form-pill.d { background: #3b2a0a; color: #fbbf24; }
+    .form-pill.l { background: #3b0a0a; color: #f87171; }
+    .sb-social a { color: #00b74a; font-size: 0.76rem; margin-right: 8px; text-decoration: none; }
     .sb-bottom-nav {
         position: fixed; bottom: 0; left: 0; right: 0;
         background: #131a24; border-top: 1px solid #1f2a37;
@@ -130,23 +146,92 @@ ALL_ODDS_COLS = [
     "MaxH", "MaxD", "MaxA", "Max>2.5", "Max<2.5", "MaxBTTS",
 ]
 
-TEAM_ALIASES = {
-    "man city": "manchester city", "man united": "manchester united", "man utd": "manchester united",
-    "spurs": "tottenham hotspur", "tottenham": "tottenham hotspur", "newcastle": "newcastle united",
-    "brighton": "brighton & hove albion", "nott'm forest": "nottingham forest", "nottm forest": "nottingham forest",
-    "wolves": "wolverhampton wanderers", "west ham": "west ham united", "leeds": "leeds united",
-    "bournemouth": "afc bournemouth", "sheffield utd": "sheffield united", "hull": "hull city",
-    "ipswich": "ipswich town", "coventry": "coventry city",
+# ---------------- Canonical Team Resolver ----------------
+def _clean(s: str) -> str:
+    s = str(s or "").lower().strip()
+    s = s.replace("&", "and")
+    s = re.sub(r"[^a-z0-9\s]", " ", s)
+    s = re.sub(r"\s+", " ", s).strip()
+    return s
+
+TEAM_CANON = {
+    # England
+    "hull city afc": "hull", "hull city": "hull", "hull": "hull",
+    "tottenham hotspur fc": "tottenham", "tottenham hotspur": "tottenham", "tottenham": "tottenham", "spurs": "tottenham",
+    "brentford fc": "brentford", "brentford": "brentford",
+    "newcastle united fc": "newcastle", "newcastle united": "newcastle", "newcastle utd": "newcastle", "newcastle": "newcastle",
+    "manchester city": "man city", "man city": "man city",
+    "manchester united": "man united", "man united": "man united", "man utd": "man united",
+    "nottingham forest": "nottm forest", "nott m forest": "nottm forest", "nottm forest": "nottm forest",
+    "brighton and hove albion": "brighton", "brighton hove albion": "brighton", "brighton": "brighton",
+    "afc bournemouth": "bournemouth", "bournemouth": "bournemouth",
+    "wolverhampton wanderers": "wolves", "wolves": "wolves",
+    "west ham united": "west ham", "west ham": "west ham",
+    "leeds united": "leeds", "leeds": "leeds",
+    "sheffield united": "sheffield utd", "sheffield utd": "sheffield utd",
+    "coventry city": "coventry", "coventry": "coventry",
+    "ipswich town": "ipswich", "ipswich": "ipswich",
+    "sunderland afc": "sunderland", "sunderland": "sunderland",
+    "arsenal fc": "arsenal", "arsenal": "arsenal",
+    "aston villa": "aston villa",
+    "chelsea fc": "chelsea", "chelsea": "chelsea",
+    "crystal palace": "crystal palace",
+    "everton fc": "everton", "everton": "everton",
+    "fulham fc": "fulham", "fulham": "fulham",
+    "liverpool fc": "liverpool", "liverpool": "liverpool",
+    "burnley fc": "burnley", "burnley": "burnley",
+    # Spain
+    "real madrid cf": "real madrid", "real madrid": "real madrid",
+    "fc barcelona": "barcelona", "barcelona": "barcelona", "barca": "barcelona",
+    "atletico de madrid": "atletico madrid", "atletico madrid": "atletico madrid", "ath madrid": "atletico madrid",
+    "athletic club": "athletic bilbao", "athletic bilbao": "athletic bilbao", "ath bilbao": "athletic bilbao",
+    "real sociedad": "real sociedad", "sociedad": "real sociedad",
+    "real betis": "real betis", "betis": "real betis",
+    "villarreal cf": "villarreal", "villarreal": "villarreal",
+    "sevilla fc": "sevilla", "sevilla": "sevilla",
+    "valencia cf": "valencia", "valencia": "valencia",
+    # Germany
+    "fc bayern munchen": "bayern munich", "bayern munich": "bayern munich", "bayern": "bayern munich",
+    "borussia dortmund": "dortmund", "dortmund": "dortmund", "bvb": "dortmund",
+    "bayer 04 leverkusen": "leverkusen", "bayer leverkusen": "leverkusen", "leverkusen": "leverkusen",
+    "rb leipzig": "leipzig", "leipzig": "leipzig",
+    "eintracht frankfurt": "frankfurt", "frankfurt": "frankfurt",
+    "borussia monchengladbach": "m gladbach", "m gladbach": "m gladbach", "m gladbach": "m gladbach",
+    # Italy
+    "inter milan": "inter", "fc internazionale milano": "inter", "inter": "inter",
+    "ac milan": "milan", "milan": "milan",
+    "juventus fc": "juventus", "juventus": "juventus", "juve": "juventus",
+    "ssc napoli": "napoli", "napoli": "napoli",
+    "as roma": "roma", "roma": "roma",
+    "ss lazio": "lazio", "lazio": "lazio",
+    "atalanta bc": "atalanta", "atalanta": "atalanta",
+    "acf fiorentina": "fiorentina", "fiorentina": "fiorentina",
+    # Netherlands
+    "psv eindhoven": "psv", "psv": "psv",
+    "afc ajax": "ajax", "ajax": "ajax",
+    "feyenoord rotterdam": "feyenoord", "feyenoord": "feyenoord",
+    "az alkmaar": "az", "az": "az",
+    # France
+    "paris saint germain": "psg", "paris saint germain fc": "psg", "psg": "psg",
+    "olympique de marseille": "marseille", "olympique marseille": "marseille", "marseille": "marseille",
+    "olympique lyonnais": "lyon", "lyon": "lyon",
+    "losc lille": "lille", "lille": "lille",
+    "as monaco": "monaco", "monaco": "monaco",
 }
 
 
-def norm_team(name: str) -> str:
-    s = str(name or "").lower().strip()
-    s = s.replace("&", "and")
-    s = re.sub(r"\bfc\b|\bafc\b|\bclub\b", "", s)
-    s = re.sub(r"[^a-z0-9\s]", "", s)
-    s = re.sub(r"\s+", " ", s).strip()
-    return TEAM_ALIASES.get(s, s)
+def canon(name: str) -> str:
+    c = _clean(name)
+    if not c:
+        return ""
+    if c in TEAM_CANON:
+        return TEAM_CANON[c]
+    # strip common suffixes
+    c2 = re.sub(r"\b(fc|afc|cf|sc|club|city|united|utd|town|albion|hotspur|wanderers|rovers|athletic)\b", "", c)
+    c2 = re.sub(r"\s+", " ", c2).strip()
+    if c2 in TEAM_CANON:
+        return TEAM_CANON[c2]
+    return c2 if c2 else c
 
 
 def get_secret(name: str) -> str:
@@ -224,22 +309,30 @@ def get_match_weather(lat: float, lon: float):
     return {}
 
 
-# ---------------- FPL Injuries ----------------
+# ---------------- FPL Injuries (Canonical Keyed) ----------------
 @st.cache_data(ttl=3600, show_spinner=False)
 def fetch_fpl_injuries():
     try:
         r = requests.get("https://fantasy.premierleague.com/api/bootstrap-static/", timeout=15)
         if r.status_code != 200:
-            return pd.DataFrame()
+            return {}
         data = r.json()
-        teams = {t["id"]: t["name"] for t in data.get("teams", [])}
-        rows = []
+        team_map = {}
+        for t in data.get("teams", []):
+            ckey = canon(t.get("name", "")) or canon(t.get("short_name", ""))
+            team_map[t["id"]] = ckey
+        counts = {}
         for el in data.get("elements", []):
-            if el.get("status") in ("i", "s", "u") or el.get("chance_of_playing_next_round") in (0, 25, 50):
-                rows.append({"Team": teams.get(el.get("team"), "Unknown")})
-        return pd.DataFrame(rows)
+            status = el.get("status", "")
+            cost = el.get("now_cost", 0) or 0
+            chance = el.get("chance_of_playing_next_round")
+            if status in ("i", "s") and (cost >= 45 or (chance is not None and chance <= 50)):
+                ckey = team_map.get(el.get("team"), "")
+                if ckey:
+                    counts[ckey] = counts.get(ckey, 0) + 1
+        return counts
     except Exception:
-        return pd.DataFrame()
+        return {}
 
 
 # ---------------- Apify Sentiment ----------------
@@ -312,7 +405,7 @@ def fetch_uk_league_data(league_code: str):
     if "Date" in df.columns:
         d = pd.to_datetime(df["Date"], dayfirst=True, errors="coerce")
         t = df["Time"].astype(str).str.strip() if "Time" in df.columns else "15:00"
-        df["Kickoff"] = d.dt.strftime("%Y-%m-%d") + " " + t
+        df["Kickoff"] = d.dt.strftime("%Y-%m-%d") + " " + t.fillna("15:00")
     else:
         df["Kickoff"] = "TBA"
     for c in ["FTHG", "FTAG", "HST", "AST", "HS", "AS"] + ALL_ODDS_COLS:
@@ -335,16 +428,16 @@ def attach_uk_odds(upcoming_df: pd.DataFrame, uk_upcoming: pd.DataFrame) -> pd.D
         return upcoming_df
     out = upcoming_df.copy()
     uk = uk_upcoming.copy()
-    uk["_hk"] = uk["HomeTeam"].apply(norm_team)
-    uk["_ak"] = uk["AwayTeam"].apply(norm_team)
+    uk["_hk"] = uk["HomeTeam"].apply(canon)
+    uk["_ak"] = uk["AwayTeam"].apply(canon)
     lookup = {(r["_hk"], r["_ak"]): r for _, r in uk.iterrows()}
     for idx, row in out.iterrows():
-        hk = norm_team(row.get("HomeTeam", ""))
-        ak = norm_team(row.get("AwayTeam", ""))
+        hk = canon(row.get("HomeTeam", ""))
+        ak = canon(row.get("AwayTeam", ""))
         match = lookup.get((hk, ak))
         if match is None:
             for (h, a), mr in lookup.items():
-                if h == hk or a == ak:
+                if h == hk and a == ak:
                     match = mr
                     break
         if match is not None:
@@ -567,7 +660,9 @@ def calculate_value(model_prob: float, odds: float, fair_prob: float = None):
 def compute_strengths(df: pd.DataFrame):
     if df.empty:
         return {}, 1.4, 1.1
-    df = df.reset_index(drop=True)
+    df = df.copy().reset_index(drop=True)
+    df["_hc"] = df["HomeTeam"].apply(canon)
+    df["_ac"] = df["AwayTeam"].apply(canon)
     n = len(df)
     weights = np.linspace(0.5, 1.5, n) if n > 1 else np.array([1.0])
     home_avg = float(np.average(df["FTHG"].values, weights=weights)) or 1.4
@@ -583,11 +678,13 @@ def compute_strengths(df: pd.DataFrame):
         else:
             has_shots = False
 
-    teams = sorted(set(df["HomeTeam"]).union(set(df["AwayTeam"])))
+    teams = sorted(set(df["_hc"]).union(set(df["_ac"])))
     stats = {}
     for team in teams:
-        hg = df[df["HomeTeam"] == team]
-        ag = df[df["AwayTeam"] == team]
+        if not team:
+            continue
+        hg = df[df["_hc"] == team]
+        ag = df[df["_ac"] == team]
         wh = weights[:len(hg)] if len(hg) > 0 else np.array([1.0])
         wa = weights[:len(ag)] if len(ag) > 0 else np.array([1.0])
         prior = 4.0
@@ -610,11 +707,11 @@ def compute_strengths(df: pd.DataFrame):
         else:
             att_h, def_h, att_a, def_a = att_h_g, def_h_g, att_a_g, def_a_g
 
-        tm = df[(df["HomeTeam"] == team) | (df["AwayTeam"] == team)].tail(5)
+        tm = df[(df["_hc"] == team) | (df["_ac"] == team)].tail(5)
         if len(tm) >= 3:
             gf, ga = [], []
             for _, r in tm.iterrows():
-                if r["HomeTeam"] == team:
+                if r["_hc"] == team:
                     gf.append(r["FTHG"])
                     ga.append(r["FTAG"])
                 else:
@@ -798,17 +895,21 @@ def build_league_table(history_df: pd.DataFrame):
     if history_df.empty:
         return pd.DataFrame()
     df = history_df.copy()
+    df["_hc"] = df["HomeTeam"].apply(canon)
+    df["_ac"] = df["AwayTeam"].apply(canon)
     if "SeasonRank" in df.columns:
         cur = df[df["SeasonRank"] == df["SeasonRank"].min()].copy()
         if len(cur) < 10:
             cur = df
     else:
         cur = df
-    teams = sorted(set(cur["HomeTeam"]).union(set(cur["AwayTeam"])))
+    keys = sorted(set(cur["_hc"]).union(set(cur["_ac"])))
     rows = []
-    for t in teams:
-        hg = cur[cur["HomeTeam"] == t]
-        ag = cur[cur["AwayTeam"] == t]
+    for k in keys:
+        if not k:
+            continue
+        hg = cur[cur["_hc"] == k]
+        ag = cur[cur["_ac"] == k]
         w = d = l = gf = ga = 0
         for _, r in hg.iterrows():
             fh, fa = r["FTHG"], r["FTAG"]
@@ -830,7 +931,7 @@ def build_league_table(history_df: pd.DataFrame):
                 d += 1
             else:
                 l += 1
-        rows.append({"Team": t, "P": w + d + l, "W": w, "D": d, "L": l, "GF": gf, "GA": ga, "GD": gf - ga, "Pts": w * 3 + d})
+        rows.append({"Key": k, "Team": k.title(), "P": w + d + l, "W": w, "D": d, "L": l, "GF": gf, "GA": ga, "GD": gf - ga, "Pts": w * 3 + d})
     table = pd.DataFrame(rows).sort_values(["Pts", "GD", "GF"], ascending=False).reset_index(drop=True)
     table["Pos"] = range(1, len(table) + 1)
     n = len(table)
@@ -851,18 +952,19 @@ def build_league_table(history_df: pd.DataFrame):
 
 
 def get_h2h(history_df: pd.DataFrame, ht: str, at: str):
-    if history_df.empty:
+    hk, ak = canon(ht), canon(at)
+    if history_df.empty or not hk or not ak:
         return pd.DataFrame(), {"avg_goals": 2.5, "btts_rate": 0.5, "home_rate": 0.45, "away_rate": 0.30, "played": 0}
-    m = history_df[
-        ((history_df["HomeTeam"] == ht) & (history_df["AwayTeam"] == at)) |
-        ((history_df["HomeTeam"] == at) & (history_df["AwayTeam"] == ht))
-    ].tail(5).copy()
+    df = history_df.copy()
+    df["_hc"] = df["HomeTeam"].apply(canon)
+    df["_ac"] = df["AwayTeam"].apply(canon)
+    m = df[((df["_hc"] == hk) & (df["_ac"] == ak)) | ((df["_hc"] == ak) & (df["_ac"] == hk))].tail(5).copy()
     if m.empty:
         return m, {"avg_goals": 2.5, "btts_rate": 0.5, "home_rate": 0.45, "away_rate": 0.30, "played": 0}
     tg = m["FTHG"] + m["FTAG"]
     btts = ((m["FTHG"] > 0) & (m["FTAG"] > 0)).mean()
-    hw = ((m["HomeTeam"] == ht) & (m["FTHG"] > m["FTAG"])).sum() + ((m["AwayTeam"] == ht) & (m["FTAG"] > m["FTHG"])).sum()
-    aw = ((m["HomeTeam"] == at) & (m["FTHG"] > m["FTAG"])).sum() + ((m["AwayTeam"] == at) & (m["FTAG"] > m["FTHG"])).sum()
+    hw = ((m["_hc"] == hk) & (m["FTHG"] > m["FTAG"])).sum() + ((m["_ac"] == hk) & (m["FTAG"] > m["FTHG"])).sum()
+    aw = ((m["_hc"] == ak) & (m["FTHG"] > m["FTAG"])).sum() + ((m["_ac"] == ak) & (m["FTAG"] > m["FTHG"])).sum()
     return m, {
         "avg_goals": float(tg.mean()),
         "btts_rate": float(btts),
@@ -873,13 +975,18 @@ def get_h2h(history_df: pd.DataFrame, ht: str, at: str):
 
 
 def get_form_string(history_df: pd.DataFrame, team: str, last_n: int = 5):
-    if history_df.empty:
+    ck = canon(team)
+    if history_df.empty or not ck:
         return "—", 0, 0, 0
-    df = history_df.sort_values("Kickoff") if "Kickoff" in history_df.columns else history_df
-    m = df[(df["HomeTeam"] == team) | (df["AwayTeam"] == team)].tail(last_n)
+    df = history_df.copy()
+    df["_hc"] = df["HomeTeam"].apply(canon)
+    df["_ac"] = df["AwayTeam"].apply(canon)
+    if "Kickoff" in df.columns:
+        df = df.sort_values("Kickoff")
+    m = df[(df["_hc"] == ck) | (df["_ac"] == ck)].tail(last_n)
     res, gf, ga = [], 0, 0
     for _, r in m.iterrows():
-        if r["HomeTeam"] == team:
+        if r["_hc"] == ck:
             gf += r["FTHG"]
             ga += r["FTAG"]
             res.append("W" if r["FTHG"] > r["FTAG"] else ("D" if r["FTHG"] == r["FTAG"] else "L"))
@@ -891,11 +998,14 @@ def get_form_string(history_df: pd.DataFrame, team: str, last_n: int = 5):
 
 
 def get_rest_info(history_df: pd.DataFrame, team: str, kickoff_str: str):
-    if history_df.empty or "Kickoff" not in history_df.columns:
+    ck = canon(team)
+    if history_df.empty or "Kickoff" not in history_df.columns or not ck:
         return 7, "✅ Normal", 1.0
     df = history_df.copy()
+    df["_hc"] = df["HomeTeam"].apply(canon)
+    df["_ac"] = df["AwayTeam"].apply(canon)
     df["Kickoff_dt"] = pd.to_datetime(df["Kickoff"], errors="coerce")
-    m = df[((df["HomeTeam"] == team) | (df["AwayTeam"] == team)) & df["Kickoff_dt"].notna()].sort_values("Kickoff_dt")
+    m = df[((df["_hc"] == ck) | (df["_ac"] == ck)) & df["Kickoff_dt"].notna()].sort_values("Kickoff_dt")
     if m.empty:
         return 7, "✅ Normal", 1.0
     ref = pd.to_datetime(kickoff_str, errors="coerce")
@@ -912,8 +1022,9 @@ def get_rest_info(history_df: pd.DataFrame, team: str, kickoff_str: str):
 def match_importance(ht: str, at: str, table: pd.DataFrame):
     if table.empty:
         return "🟡 Medium", 1.0
-    hr = table[table["Team"] == ht]
-    ar = table[table["Team"] == at]
+    hk, ak = canon(ht), canon(at)
+    hr = table[table["Key"] == hk]
+    ar = table[table["Key"] == ak]
     if hr.empty or ar.empty:
         return "🟡 Medium", 1.0
     hp, ap = int(hr["Pos"].iloc[0]), int(ar["Pos"].iloc[0])
@@ -935,10 +1046,14 @@ def render_markets_table(title: str, data: dict):
         st.dataframe(pd.DataFrame(rows, columns=["Market", "Prob"]), width="stretch", hide_index=True)
 
 
-def safe_odds(val):
-    if pd.isna(val) or float(val) <= 1.01:
-        return "—"
-    return f"{float(val):.2f}"
+def form_pills_html(form_str: str) -> str:
+    if not form_str or form_str == "—":
+        return '<span class="sb-badge">Form N/A</span>'
+    out = []
+    for ch in form_str.split("-"):
+        cls = "w" if ch == "W" else ("d" if ch == "D" else "l")
+        out.append(f'<span class="form-pill {cls}">{ch}</span>')
+    return "".join(out)
 
 
 def build_social_html(profile: dict) -> str:
@@ -952,6 +1067,13 @@ def build_social_html(profile: dict) -> str:
                 url = "https://" + url
             items.append(f'<a href="{url}" target="_blank">{emoji}</a>')
     return "".join(items)
+
+
+def display_odds_or_model(book_val, model_prob, label_cls=""):
+    if pd.notna(book_val) and float(book_val) > 1.01:
+        return f'<div class="sb-odds {label_cls}"><span>BOOK</span>{float(book_val):.2f}</div>'
+    fair = (1.0 / model_prob) if model_prob > 0 else 0.0
+    return f'<div class="sb-odds model"><span>MODEL</span>{fair:.2f}</div>'
 
 
 def render_sb_match_card(item: dict, use_news: bool, apify_token: str):
@@ -996,6 +1118,17 @@ def render_sb_match_card(item: dict, use_news: bool, apify_token: str):
         if v and v["ev_pct"] >= VALUE_EV_THRESHOLD:
             av = "value"
 
+    badge_h = f'<img src="{home_profile["badge"]}" />' if home_profile.get("badge") else "🏠"
+    badge_a = f'<img src="{away_profile["badge"]}" />' if away_profile.get("badge") else "✈️"
+
+    odds_html = (
+        display_odds_or_model(oh, markets["1X2"]["Home"], hv)
+        + display_odds_or_model(od, markets["1X2"]["Draw"], dv)
+        + display_odds_or_model(oa, markets["1X2"]["Away"], av)
+        + display_odds_or_model(oo25, markets["Over/Under"]["Over 2.5"])
+        + display_odds_or_model(obtts, markets["BTTS"]["Yes"])
+    )
+
     soc_h = build_social_html(home_profile)
     soc_a = build_social_html(away_profile)
 
@@ -1007,6 +1140,8 @@ def render_sb_match_card(item: dict, use_news: bool, apify_token: str):
             f"💨 {weather_info.get('wind', '—')} km/h"
         )
 
+    inj_text = f"🏥 Injuries — {ht}: {ic_h} | {at}: {ic_a}" if (ic_h or ic_a) else "🏥 Injuries: None reported"
+
     html = f"""
     <div class="sb-league">
         <span>⚽ {ht} vs {at}</span>
@@ -1014,28 +1149,23 @@ def render_sb_match_card(item: dict, use_news: bool, apify_token: str):
     </div>
     <div class="sb-match">
         <div class="sb-teams">
-            <div class="sb-team">🏠 {ht}</div>
+            <div class="sb-team">{badge_h} {ht}</div>
             <div class="sb-time">🕒 {kickoff}</div>
-            <div class="sb-team away">{at} ✈️</div>
+            <div class="sb-team away">{at} {badge_a}</div>
         </div>
         <div class="sb-meta">
-            <span class="sb-badge">Form: {h_form}</span>
-            <span class="sb-badge">vs {a_form}</span>
-            <span class="sb-badge">{h_rest}</span>
-            <span class="sb-badge">{a_rest}</span>
+            {form_pills_html(h_form)} <span class="sb-badge">{h_rest}</span>
+            &nbsp;vs&nbsp;
+            {form_pills_html(a_form)} <span class="sb-badge">{a_rest}</span>
         </div>
         <div class="sb-odds-row">
-            <div class="sb-odds {hv}"><span>1</span>{safe_odds(oh)}</div>
-            <div class="sb-odds {dv}"><span>X</span>{safe_odds(od)}</div>
-            <div class="sb-odds {av}"><span>2</span>{safe_odds(oa)}</div>
-            <div class="sb-odds"><span>O2.5</span>{safe_odds(oo25)}</div>
-            <div class="sb-odds"><span>BTTS</span>{safe_odds(obtts)}</div>
+            {odds_html}
         </div>
         <div class="sb-meta" style="margin-top:6px;">
             🎯 xG: {lh:.2f} — {la:.2f} | H2H: {h2h_stats.get('avg_goals', 2.5):.1f} goals, BTTS {h2h_stats.get('btts_rate', 0.5)*100:.0f}%
         </div>
         <div class="sb-meta">{w_html}</div>
-        <div class="sb-meta">🏥 Injuries — {ht}: {ic_h} | {at}: {ic_a}</div>
+        <div class="sb-meta">{inj_text}</div>
         <div class="sb-social" style="margin-top:4px;">{soc_h} {soc_a}</div>
     </div>
     """
@@ -1064,10 +1194,13 @@ def render_sb_match_card(item: dict, use_news: bool, apify_token: str):
                 st.caption(f"📰 {ht}: {hl} ({hs:+.2f}) | {at}: {al} ({as_:+.2f})")
 
         st.markdown("**💰 Value Bet Calculator**")
+        default_h = float(oh) if pd.notna(oh) and oh > 1.01 else (1.0 / max(markets["1X2"]["Home"], 0.01))
+        default_d = float(od) if pd.notna(od) and od > 1.01 else (1.0 / max(markets["1X2"]["Draw"], 0.01))
+        default_a = float(oa) if pd.notna(oa) and oa > 1.01 else (1.0 / max(markets["1X2"]["Away"], 0.01))
         c1, c2, c3 = st.columns(3)
-        odd_h = c1.number_input("Home", min_value=1.01, value=float(oh) if pd.notna(oh) and oh > 1.01 else 1.80, step=0.01, key=f"oh_{ht}_{at}_{kickoff}")
-        odd_d = c2.number_input("Draw", min_value=1.01, value=float(od) if pd.notna(od) and od > 1.01 else 3.50, step=0.01, key=f"od_{ht}_{at}_{kickoff}")
-        odd_a = c3.number_input("Away", min_value=1.01, value=float(oa) if pd.notna(oa) and oa > 1.01 else 4.00, step=0.01, key=f"oa_{ht}_{at}_{kickoff}")
+        odd_h = c1.number_input("Home", min_value=1.01, value=round(default_h, 2), step=0.01, key=f"oh_{ht}_{at}_{kickoff}")
+        odd_d = c2.number_input("Draw", min_value=1.01, value=round(default_d, 2), step=0.01, key=f"od_{ht}_{at}_{kickoff}")
+        odd_a = c3.number_input("Away", min_value=1.01, value=round(default_a, 2), step=0.01, key=f"oa_{ht}_{at}_{kickoff}")
 
         fair, ovr = devig_power([odd_h, odd_d, odd_a])
         st.caption(f"Margin: {ovr:.1f}% | Fair: {fair[0]*100:.1f}% / {fair[1]*100:.1f}% / {fair[2]*100:.1f}%")
@@ -1195,20 +1328,20 @@ if not upcoming_df.empty:
     upcoming_df = upcoming_df.head(20).copy()
 
 league_table = build_league_table(history_df)
-fpl_injuries = fetch_fpl_injuries() if use_injuries else pd.DataFrame()
+fpl_injuries = fetch_fpl_injuries() if use_injuries else {}
 
 if not upcoming_df.empty:
     for idx, row in upcoming_df.iterrows():
         for col in ["HomeTeam", "AwayTeam"]:
-            t = str(row.get(col, "")).strip()
-            if t and t not in pool:
-                pool[t] = {
+            ck = canon(row.get(col, ""))
+            if ck and ck not in pool:
+                pool[ck] = {
                     "att_h": 1.0, "def_h": 1.0, "att_a": 1.0, "def_a": 1.0,
                     "mom_att": 1.0, "mom_def": 1.0, "matches": 0,
                 }
 
 if not pool:
-    st.warning("No data loaded. Add FOOTBALL_DATA_TOKEN in Streamlit Secrets or in Settings above.")
+    st.warning("No data loaded. Add FOOTBALL_DATA_TOKEN in Streamlit Secrets or Settings above.")
     st.stop()
 
 if league_name in API_COMPETITIONS and TOKEN:
@@ -1228,12 +1361,16 @@ match_items = []
 for _, row in upcoming_df.head(15).iterrows():
     ht = str(row.get("HomeTeam", "")).strip()
     at = str(row.get("AwayTeam", "")).strip()
-    if not ht or not at or ht == at:
+    hk, ak = canon(ht), canon(at)
+    if not ht or not at or hk == ak:
         continue
     kickoff = str(row.get("Kickoff", "TBA"))
 
-    lh_b = pool[ht]["att_h"] * pool[at]["def_a"] * avg_h * pool[ht]["mom_att"] * pool[at]["mom_def"]
-    la_b = pool[at]["att_a"] * pool[ht]["def_h"] * avg_a * pool[at]["mom_att"] * pool[ht]["mom_def"]
+    hs_pool = pool.get(hk, {"att_h": 1.0, "def_h": 1.0, "att_a": 1.0, "def_a": 1.0, "mom_att": 1.0, "mom_def": 1.0})
+    as_pool = pool.get(ak, {"att_h": 1.0, "def_h": 1.0, "att_a": 1.0, "def_a": 1.0, "mom_att": 1.0, "mom_def": 1.0})
+
+    lh_b = hs_pool["att_h"] * as_pool["def_a"] * avg_h * hs_pool["mom_att"] * as_pool["mom_def"]
+    la_b = as_pool["att_a"] * hs_pool["def_h"] * avg_a * as_pool["mom_att"] * hs_pool["mom_def"]
 
     _, h2h_st = get_h2h(history_df, ht, at)
     hm_h, hm_a = 1.0, 1.0
@@ -1266,10 +1403,8 @@ for _, row in upcoming_df.head(15).iterrows():
             elif w_info and (w_info.get("precip") or 0) > 2:
                 w_m = 0.96
 
-    ic_h, ic_a = 0, 0
-    if use_injuries and not fpl_injuries.empty:
-        ic_h = len(fpl_injuries[fpl_injuries["Team"].str.lower().str.contains(ht.lower().split()[0], na=False)])
-        ic_a = len(fpl_injuries[fpl_injuries["Team"].str.lower().str.contains(at.lower().split()[0], na=False)])
+    ic_h = fpl_injuries.get(hk, 0) if use_injuries else 0
+    ic_a = fpl_injuries.get(ak, 0) if use_injuries else 0
     im_h = 0.93 if ic_h >= 3 else (0.97 if ic_h >= 1 else 1.0)
     im_a = 0.93 if ic_a >= 3 else (0.97 if ic_a >= 1 else 1.0)
 
