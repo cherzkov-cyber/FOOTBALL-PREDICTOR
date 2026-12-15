@@ -6,7 +6,7 @@ import requests
 from datetime import datetime
 
 st.set_page_config(
-    page_title="FOOTBALL PREDICTOR",
+    page_title="RESAM FOOTY",
     page_icon="⚽",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -22,7 +22,14 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
+# ---------------- API Config (Token built-in) ----------------
 BASE_URL = "https://api.football-data.org/v4"
+DEFAULT_TOKEN = ""
+
+try:
+    TOKEN = st.secrets.get("FOOTBALL_DATA_TOKEN", DEFAULT_TOKEN)
+except Exception:
+    TOKEN = DEFAULT_TOKEN
 
 COMPETITIONS = {
     "Premier League (England)": "PL",
@@ -45,7 +52,7 @@ def fetch_matches(code: str, token: str):
             timeout=20,
         )
         if r.status_code == 403:
-            st.error("Invalid API token or competition not included in your free plan.")
+            st.error("Invalid API token or competition not included in your plan.")
             return pd.DataFrame(), pd.DataFrame()
         r.raise_for_status()
         data = r.json()
@@ -175,18 +182,13 @@ def predict_match(lam_h: float, lam_a: float):
 
 st.markdown("""
 <div class="hero-box">
-    <div class="hero-title">⚽ FOOTBALL MATCH PREDICTOR</div>
+    <div class="hero-title">⚽ RESAM FOOTY</div>
     <div class="hero-sub">football-data.org API • Fixtures • Logos • Kickoff Times • Predictions</div>
 </div>
 """, unsafe_allow_html=True)
 
 with st.sidebar:
     st.header("⚙️ Setup")
-    token = st.text_input(
-        "football-data.org API Token",
-        type="password",
-        help="Register free at football-data.org/client/register"
-    )
     league_name = st.selectbox("Select League", list(COMPETITIONS.keys()))
 
     st.divider()
@@ -201,17 +203,13 @@ with st.sidebar:
         st.cache_data.clear()
         st.rerun()
 
-if not token:
-    st.info("👈 Enter your football-data.org API token in the sidebar to load live data.")
-    st.stop()
-
 code = COMPETITIONS[league_name]
 
-with st.spinner(f"Loading {league_name} from football-data.org..."):
-    history_df, upcoming_df = fetch_matches(code, token)
+with st.spinner(f"Loading {league_name}..."):
+    history_df, upcoming_df = fetch_matches(code, TOKEN)
 
 if history_df.empty:
-    st.warning("No finished matches found. Check your token or try another competition.")
+    st.warning("No finished matches found. Try another competition or click Reload Data.")
     st.stop()
 
 pool, avg_h, avg_a = compute_strengths(history_df)
